@@ -9,6 +9,7 @@ use App\Events\Game\DealBoard;
 use App\Events\GameUser\Hand;
 use App\Jobs\StoreHand;
 use App\Models\Game;
+use App\Models\Hand as GameHand;
 use App\ValueObjects\Card;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Redis;
@@ -108,15 +109,20 @@ class DeckService
             array_merge($cards, ['hand_locked' => true]
             ));
 
+        $currentHand = GameHand::latest()->first();
+
         foreach ($this->rows as $row) {
             $pairs[$row] = [
                 $cards["{$row}_card_1"],
                 $cards["{$row}_card_2"],
             ];
 
-            $hand = $this->calcHand(collect($pairs[$row]), $row);
-
-            StoreHand::dispatch($hand, $row);
+            $handData = $this->calcHand(collect($pairs[$row]), $row);
+            $handData[$row] = $row;
+            $handData['hand_id'] = $currentHand->id;
+            $handData['game_user_id'] = $gameUserId;
+            dd($handData);
+            StoreHand::dispatch($handData);
         }
     }
 
@@ -167,7 +173,7 @@ class DeckService
         if ($flush && $straight->isNotEmpty()) {
             return $hand = [
                 'hand_rank' => Hands::StraightFlush,
-                'cards' => $straight->take(-5),
+                'cards' => $flush->take(-5),
             ];
         }
         // quads
@@ -245,10 +251,11 @@ class DeckService
      * Check if given cards are a straight.
      *
      * @param  Collection<int, Card>  $cards
-     * @return Collection<int, int>
+     * @return Collection<int, Card>
      */
     private function straightCards(Collection $cards): Collection
     {
+
         $cardValues = $cards->map(fn (Card $card) => $card->rank->value);
 
         // if there is an ace, push a 1 so it can play low
@@ -261,7 +268,13 @@ class DeckService
             ->sliding(5)
             ->last(fn ($window) => $window->last() - $window->first() === 4);
 
-        return $straightValues ?? collect();
+        if ($straightValues === null) {
+            return collect();
+        }
+
+        return $straightValues->map(fn (int $value) => $cards->first(
+            fn (Card $card) => $card->rank->value === ($value === 1 ? 14 : $value)
+        ))->values();
     }
 
     /**
