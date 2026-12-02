@@ -61,6 +61,8 @@ class DeckService
                 'cards' => $deck->splice(0, 6)->values(),
             ]);
 
+        $currentHand = GameHand::latest()->first();
+
         // adding cards to each game user hash
         foreach ($seats as $seat) {
             $gameUserId = $seat['gameUserId'];
@@ -74,6 +76,8 @@ class DeckService
                 'top_card_1' => $cards[4]->shorthand,
                 'top_card_2' => $cards[5]->shorthand,
             ]);
+            
+            StoreHand::dispatch($cards, $gameUserId, $currentHand->id);
 
             event(new Hand($gameUserId, $cards->pluck('shorthand')->toArray()));
         }
@@ -109,21 +113,21 @@ class DeckService
             array_merge($cards, ['hand_locked' => true]
             ));
 
-        $currentHand = GameHand::latest()->first();
+        // $currentHand = GameHand::latest()->first();
 
         foreach ($this->rows as $row) {
+            $handData['hand_id'] = $currentHand->id;
+            $handData['game_user_id'] = $gameUserId;
+
             $pairs[$row] = [
                 $cards["{$row}_card_1"],
                 $cards["{$row}_card_2"],
             ];
 
-            $handData = $this->calcHand(collect($pairs[$row]), $row);
-            $handData[$row] = $row;
-            $handData['hand_id'] = $currentHand->id;
-            $handData['game_user_id'] = $gameUserId;
-            dd($handData);
-            StoreHand::dispatch($handData);
+            $handData[$row] = $this->calcHand(collect($pairs[$row]), $row);
         }
+        // todo: notif for $handData, as that is the actual played hand
+        // StoreHand::dispatch($handData);
     }
 
     /**
@@ -255,7 +259,6 @@ class DeckService
      */
     private function straightCards(Collection $cards): Collection
     {
-
         $cardValues = $cards->map(fn (Card $card) => $card->rank->value);
 
         // if there is an ace, push a 1 so it can play low
@@ -272,6 +275,7 @@ class DeckService
             return collect();
         }
 
+        // map values back into cards
         return $straightValues->map(fn (int $value) => $cards->first(
             fn (Card $card) => $card->rank->value === ($value === 1 ? 14 : $value)
         ))->values();

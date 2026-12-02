@@ -72,6 +72,8 @@ class GameService
                 'started' => true,
             ]);
 
+            // todo: this will need to be moved into a separate 'round'
+            // function or sometihng when i get to making the game loop
             Hand::create([
                 'game_id' => $game->id,
             ]);

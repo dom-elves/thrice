@@ -4,6 +4,7 @@ namespace Database\Seeders;
 
 use App\Models\Game;
 use App\Models\GameUser;
+use App\Models\Hand;
 use App\Models\User;
 use Carbon\Carbon;
 use Database\Seeders\Game\GameUserHandSeeder;
@@ -42,7 +43,7 @@ class HandSeeder extends Seeder
      * - user: ['4h', 'Kh', '2d', '4d', '6d', '8d'],
      *
      * Straight (ace low)
-     * - bottom: ['3h', '4h', '5h', '2d', '3d'],
+     * - bottom: ['3h', '4h', '5h', '9d', '3d'],
      * - user: ['Ah', '2d', '2h', '4d', '6d', '8d'],
      *
      * Trips
@@ -69,6 +70,10 @@ class HandSeeder extends Seeder
             'name' => 'seed game',
             'code' => 'seedgame',
             'started' => true,
+        ]);
+
+        Hand::create([
+            'game_id' => $game->id,
         ]);
 
         $this->call(UserSeeder::class);
@@ -121,7 +126,7 @@ class HandSeeder extends Seeder
             [
                 'game' => $game,
                 'row' => 'bottom',
-                'cards' => ['3h', '4h', '5h', '6h', '3d'], // change me
+                'cards' => ['3h', '4h', '5h', '9d', '3d'], // change me
             ]);
 
         $this->call(RowSeeder::class, false,
@@ -142,7 +147,7 @@ class HandSeeder extends Seeder
         $this->call(GameUserHandSeeder::class, false,
             [
                 'gameUser' => $gameUsers[0],
-                'cards' => ['Ah', '2h', '2d', '4d', '6d', '8d'], // and change me
+                'cards' => ['Ah', '2d', '2h', '4d', '6d', '8d'], // and change me
             ]);
 
         $this->call(GameUserHandSeeder::class, false,
