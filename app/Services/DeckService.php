@@ -123,8 +123,7 @@ class DeckService
      *
      * @param  Collection<int, Card>  $cards
      * @param  string  $row,
-     *
-     * @return array<int, mixed>  $hand
+     * @return array<int, mixed> $hand
      */
     private function calcHand($cards, $row): array
     {
