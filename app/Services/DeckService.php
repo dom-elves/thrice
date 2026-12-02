@@ -150,7 +150,6 @@ class DeckService
         
         if ($flush && !$straight->isEmpty()) {
             if ($flush->last()->rank === Rank::Ace && $straight->last() === Rank::Ace->value) {
-                
                 $hand = 'royal flush';
             } else {
                 $hand = 'straight flush';
@@ -160,147 +159,26 @@ class DeckService
         } elseif (!$straight->isEmpty()) {
             $hand = 'straight';
         }
+
+        $groups = $cards->groupBy(fn (Card $card) => $card->rank->value)
+            ->sortByDesc(fn ($group) => $group->count())->values();
+        
+        if ($groups[0]->count() === 4) {
+            $hand = 'quads';
+        } elseif ($groups[0]->count() === 3 && $groups[1]->count() === 2) {
+            $hand = 'full house';
+        } elseif ($groups[0]->count() === 3) {
+            $hand = 'trips';
+        } elseif ($groups[0]->count() === 2 && $groups[1]->count() === 2) {
+            $hand = 'two pair';
+        } elseif ($groups[0]->count() === 2) {
+            $hand = 'pair';
+        } else {
+            $hand = 'high card';
+        }
+        
         dd($hand);
-        // todo check these 4^^
-
-        // maybe a separate function for straight checks,
-        // as it needs to be done multiple times
-        // if ($flushCards) {
-        //     // if there's 6 or 7 cards in the flush, only take the top 5
-        //     if ($flushCards->count() >= 6) {
-        //         $flushCards = $flushCards->take(-5);
-        //     }
-
-        //     if ($flushCards->last()->rank->value === Rank::Ace) {
-                
-        //     }
-
-        //     $flushValues = $flushCards->pluck('rank.value')->toArray();
-            
-            
-
-        //     if ($flushCards->last()->rank === Rank::Ace) {
-
-        //     }
-        //     $consecutiveCards = $cards->sliding(5)
-        //         ->first(fn ($window) => $window->last()->rank->value - $window->first()->rank->value === 4);
-
-        //         // if they are, it's a royal or straight flush
-        //     if ($consecutiveCards) {
-        //         // last card being an ace is a royal flush
-        //         // otherwise, it's a straight flush
-        //         if ($flushCards->last()->rank === Rank::Ace) {
-        //             $hand = 'royal flush';
-        //         } else {
-        //             $hand = 'straight flush';
-        //         }
-        //     } else {
-        //         // so if it's just 5 of the same suit, it's just a flush
-        //         $hand = 'flush';
-        //     }
-        // }
-
-        // if (! $flushCards) {
-        //     $quads = $cards->groupBy(fn (Card $card) => $card->rank->value)
-        //         ->first(fn ($group) => $group->count() == 4);
-
-        //     if ($quads) {
-        //         $kicker = $cards->reject(
-        //             fn (Card $card) => $card->rank->value == $quads[0]->rank->value
-        //         )->last();
-
-        //         // remember to return kicker
-        //         $hand = 'quads';
-        //     }
-
-        //     $trips = $cards->groupBy(fn (Card $card) => $card->rank->value)
-        //         ->filter(fn ($group) => $group->count() === 3)
-        //         ->values();
-
-        //     // this covers the condition that a player can have two trips
-        //     // which isn't a valid hand, but must be treated differently to a normal house
-        //     if ($trips->count() === 2) {
-
-        //         $pair = $trips[0]->take(2);
-        //         // hand will be [$trips[1], $pair];
-        //         $hand = 'house';
-        //     }
-
-        //     if ($trips->count() === 1) {
-        //         $kickers = $cards->reject(
-        //             fn (Card $card) => $card->rank->value == $trips[0][0]->rank->value
-        //         )->take(-2);
-
-        //         // hand will be [$trips[0], $kickers];
-        //         if ($kickers->unique()->count() === 1) {
-        //             $hand = 'house';
-        //         } else {
-        //             $hand = 'trips';
-        //         }
-        //     }
-
-        //     // this is broken
-        //     // // straight
-        //     // $cardValues = $cards->map(fn (Card $card) => $card->rank->value);
-
-        //     // // if there is an ace, push a 1 so it can play low
-        //     // if ($cardValues->contains(14)) {
-        //     //     $cardValues->unshift(1);
-        //     // }
-
-        //     // // last means it will awlays play the highest straight,
-        //     // // if there are 6 or 7 consecutive cards
-        //     // $straightValues = $cardValues->unique()->sort()->values()
-        //     //     ->sliding(5)
-        //     //     ->last(fn ($window) => $window->last() - $window->first() === 4);
-
-        //     // $straight = $straightValues->map(fn ($value) =>
-        //     //     $cards->first(fn (Card $card) =>
-        //     //         $card->rank->value === $value));
-
-        //     // $hand = 'straight';
-
-        //     $pairs = $cards->groupBy(fn (Card $card) => $card->rank->value)
-        //         ->filter(fn ($group) => $group->count() === 2)
-        //         ->values();
-
-        //     // covers the condition where a player can have 3 pairs,
-        //     // as only two are playable
-        //     if ($pairs->count() >= 2) {
-        //         $topTwo = $pairs->take(-2);
-
-        //         $twoPairCards = $topTwo->first()->merge($topTwo->last());
-
-        //         $kicker = $cards->reject(
-        //             fn (Card $card) => $twoPairCards->contains(
-        //                 fn (Card $c) => $c->rank === $card->rank
-        //             )
-        //         )->last();
-
-        //         // in a two pair, there is 1 kicker
-        //         $hand = 'two pair';
-        //     }
-
-        //     if ($pairs->count() == 1) {
-        //         $pair = $pairs[0];
-
-        //         $kickers = $cards->reject(
-        //             fn (Card $card) => $pair->contains(
-        //                 fn (Card $c) => $c->rank === $card->rank
-        //             )
-        //         )->take(-3);
-
-        //         // top 3 cards as kickers for pair
-        //         $hand = 'pair';
-        //     }
-
-        //     if ($hand === '') {
-        //         $handCards = $cards->take(-5);
-        //         $hand = 'high card';
-        //     }
-        // }
-        // dd($hand);
-        // return 'hand just so phpstan shuts up';
+        return $hand;
     }
 
     private function straightCards(Collection $cards): Collection
