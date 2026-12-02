@@ -39,5 +39,4 @@ enum Rank: int
         };
     }
 
-    // todo: figure out high ace
 }

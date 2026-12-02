@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Enums\Hands;
 use App\Enums\Rank;
 use App\Enums\Suit;
 use App\Events\Game\DealBoard;
@@ -104,7 +105,7 @@ class DeckService
     {
         Redis::hmset("game_user:{$gameUserId}",
             array_merge($cards, ['hand_locked' => true]
-            ));
+        ));
 
         $hand = [];
 
@@ -114,8 +115,9 @@ class DeckService
                 $cards["{$row}_card_2"],
             ];
 
-            $hand[] = $this->calcHand(collect($pairs[$row]), $row);
+            $hand[$row] = $this->calcHand(collect($pairs[$row]), $row);
         }
+        dd($hand);
     }
 
     /**
@@ -159,24 +161,24 @@ class DeckService
          */
         if ($flush && ! $straight->isEmpty()) {
             if ($flush->last()->rank === Rank::Ace && $straight->last() === Rank::Ace->value) {
-                $hand = [
-                    'hand' => 'Royal Flush',
+                $hands[] = [
+                    'hand' => Hands::RoyalFlush,
                     'cards' => $cards->take(-5),
                 ];
             } else {
-                $hand = [
-                    'hand' => 'Straight Flush',
+                $hands[] = [
+                    'hand' => Hands::StraightFlush,
                     'cards' => $straight->take(-5),
                 ];
             }
         } elseif ($flush) {
-            $hand = [
-                'hand' => 'Flush',
+            $hands[] = [
+                'hand' => Hands::Flush,
                 'cards' => $flush->take(-5),
             ];
         } elseif (! $straight->isEmpty()) {
-            $hand = [
-                'hand' => 'Straight',
+            $hands[] = [
+                'hand' => Hands::Straight,
                 'cards' => $straight->take(-5),
             ];
         }
@@ -197,47 +199,47 @@ class DeckService
         if ($groups[0]->count() === 4) {
             $kicker = $this->kickers($cards, $groups[0]);
 
-            $hand = [
-                'hand' => 'Quads',
+            $hands[] = [
+                'hand' => Hands::Quads,
                 'cards' => $groups[0]->merge($kicker),
             ];
 
         } elseif ($groups[0]->count() === 3 && $groups[1]->count() === 2) {
-            $hand = [
-                'hand' => 'Full House',
+            $hands[] = [
+                'hand' => Hands::House,
                 'cards' => $groups[0]->merge($groups[1]),
             ];
 
         } elseif ($groups[0]->count() === 3) {
             $kicker = $this->kickers($cards, $groups[0]);
 
-            $hand = [
-                'hand' => 'Three of a Kind',
+            $hands[] = [
+                'hand' => Hands::Trips,
                 'cards' => $groups[0]->merge($kicker),
             ];
         } elseif ($groups[0]->count() === 2 && $groups[1]->count() === 2) {
             $kicker = $this->kickers($cards, $groups[0]->merge($groups[1]));
 
-            $hand = [
-                'hand' => 'Two Pair',
+            $hands[] = [
+                'hand' => Hands::TwoPair,
                 'cards' => $groups[0]->merge($groups[1])->merge($kicker),
             ];
 
         } elseif ($groups[0]->count() === 2) {
             $kicker = $this->kickers($cards, $groups[0]);
 
-            $hand = [
-                'hand' => 'Pair',
+            $hands[] = [
+                'hand' => Hands::Pair,
                 'cards' => $groups[0]->merge($kicker),
             ];
         } else {
-            $hand = [
-                'hand' => 'High Card',
+            $hands[] = [
+                'hand' => Hands::HighCard,
                 'cards' => $cards->take(-5),
             ];
         }
 
-        return $hand;
+        
     }
 
     /**
