@@ -8,6 +8,7 @@ use App\Events\GameUser\Sit;
 use App\Events\GameUser\Stand;
 use App\Models\Game;
 use App\Models\GameUser;
+use App\Models\Hand;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Redis;
@@ -69,6 +70,10 @@ class GameService
 
             Redis::hmset("game:{$game->code}", [
                 'started' => true,
+            ]);
+
+            Hand::create([
+                'game_id' => $game->id,
             ]);
         });
 
