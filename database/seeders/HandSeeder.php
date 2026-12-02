@@ -43,7 +43,7 @@ class HandSeeder extends Seeder
      * 
      * Straight (ace low)
      * - bottom: ['3h', '4h', '5h', '2d', '3d'],
-     * - user: ['Ah', '2h', '2d', '4d', '6d', '8d'],
+     * - user: ['Ah', '2d', '2h', '4d', '6d', '8d'],
      * 
      * Trips
      * - bottom: ['As', 'Ac', '5h', '2d', '3d'],
@@ -51,6 +51,10 @@ class HandSeeder extends Seeder
      * 
      * Two Pair
      * - bottom: ['Ad', '10d', '10h', '2d', '3d'],
+     * - user: ['Ah', '7d', '2d', '4d', '6d', '8d'],
+     * 
+     * Pair
+     * - bottom: ['Ad', 'Qh', '10h', '2d', '3d'],
      * - user: ['Ah', '7d', '2d', '4d', '6d', '8d'],
      * 
      * High Card
@@ -117,7 +121,7 @@ class HandSeeder extends Seeder
             [
                 'game' => $game,
                 'row' => 'bottom',
-                'cards' => ['Jh', 'Qh', '10h', '2d', '3d'],
+                'cards' => ['Ad', 'Qh', '10h', '2d', '3d'], // change me
             ]);
 
         $this->call(RowSeeder::class, false,
@@ -138,7 +142,7 @@ class HandSeeder extends Seeder
         $this->call(GameUserHandSeeder::class, false,
             [
                 'gameUser' => $gameUsers[0],
-                'cards' => ['Ah', 'Kh', '2d', '4d', '6d', '8d'],
+                'cards' => ['Ah', '7d', '2d', '4d', '6d', '8d'], // and change me
             ]);
 
         $this->call(GameUserHandSeeder::class, false,
