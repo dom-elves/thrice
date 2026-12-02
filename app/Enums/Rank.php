@@ -38,5 +38,4 @@ enum Rank: int
             self::King => 'K',
         };
     }
-
 }

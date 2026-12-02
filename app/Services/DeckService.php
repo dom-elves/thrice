@@ -106,9 +106,7 @@ class DeckService
     {
         Redis::hmset("game_user:{$gameUserId}",
             array_merge($cards, ['hand_locked' => true]
-        ));
-
-
+            ));
 
         foreach ($this->rows as $row) {
             $pairs[$row] = [
@@ -240,7 +238,7 @@ class DeckService
         return $hand = [
             'hand_rank' => Hands::HighCard,
             'cards' => $cards->take(-5),
-        ];        
+        ];
     }
 
     /**

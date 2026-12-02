@@ -15,8 +15,7 @@ class StoreHand implements ShouldQueue
     public function __construct(
         public array $hand,
         public string $row,
-    )
-    {
+    ) {
         //
     }
 
