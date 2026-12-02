@@ -7,6 +7,7 @@ use App\Enums\Rank;
 use App\Enums\Suit;
 use App\Events\Game\DealBoard;
 use App\Events\GameUser\Hand;
+use App\Jobs\StoreHand;
 use App\Models\Game;
 use App\ValueObjects\Card;
 use Illuminate\Support\Collection;
@@ -107,7 +108,7 @@ class DeckService
             array_merge($cards, ['hand_locked' => true]
         ));
 
-        $hand = [];
+
 
         foreach ($this->rows as $row) {
             $pairs[$row] = [
@@ -115,9 +116,10 @@ class DeckService
                 $cards["{$row}_card_2"],
             ];
 
-            $hand[$row] = $this->calcHand(collect($pairs[$row]), $row);
+            $hand = $this->calcHand(collect($pairs[$row]), $row);
+
+            StoreHand::dispatch($hand, $row);
         }
-        dd($hand);
     }
 
     /**
@@ -152,94 +154,93 @@ class DeckService
 
         $straight = $this->straightCards($cards);
 
-        /**
-         * First, check for flushes/straights
-         * - flush + straight + highest rank in both is ace = royal flush
-         * - flush + straight = straight flush, take cards from straight as we know they are a flush too
-         * - for flush, just take top 5, ace always high
-         * - same for straight
-         */
-        if ($flush && ! $straight->isEmpty()) {
-            if ($flush->last()->rank === Rank::Ace && $straight->last() === Rank::Ace->value) {
-                $hands[] = [
-                    'hand' => Hands::RoyalFlush,
-                    'cards' => $cards->take(-5),
-                ];
-            } else {
-                $hands[] = [
-                    'hand' => Hands::StraightFlush,
-                    'cards' => $straight->take(-5),
-                ];
-            }
-        } elseif ($flush) {
-            $hands[] = [
-                'hand' => Hands::Flush,
-                'cards' => $flush->take(-5),
-            ];
-        } elseif (! $straight->isEmpty()) {
-            $hands[] = [
-                'hand' => Hands::Straight,
-                'cards' => $straight->take(-5),
-            ];
-        }
-
-        /**
-         * All other hands can be classed as 'groups'
-         * - order cards by group, e.g. quads will be groups of 4, 1, 1, 1
-         * - so for quads, take the group of 4 + highest kicker
-         * - for a house, group of 3 + group of 2, no kickers
-         * - trips is same as quads, just 2 kickers
-         * - two pair is highest groups of 2 + kicker
-         * - pair is similar, just 3 kickers
-         * - high card is like royal flush, top 5 cards
-         */
         $groups = $cards->groupBy(fn (Card $card) => $card->rank->value)
             ->sortByDesc(fn ($group) => $group->count())->values();
 
-        if ($groups[0]->count() === 4) {
-            $kicker = $this->kickers($cards, $groups[0]);
-
-            $hands[] = [
-                'hand' => Hands::Quads,
-                'cards' => $groups[0]->merge($kicker),
-            ];
-
-        } elseif ($groups[0]->count() === 3 && $groups[1]->count() === 2) {
-            $hands[] = [
-                'hand' => Hands::House,
-                'cards' => $groups[0]->merge($groups[1]),
-            ];
-
-        } elseif ($groups[0]->count() === 3) {
-            $kicker = $this->kickers($cards, $groups[0]);
-
-            $hands[] = [
-                'hand' => Hands::Trips,
-                'cards' => $groups[0]->merge($kicker),
-            ];
-        } elseif ($groups[0]->count() === 2 && $groups[1]->count() === 2) {
-            $kicker = $this->kickers($cards, $groups[0]->merge($groups[1]));
-
-            $hands[] = [
-                'hand' => Hands::TwoPair,
-                'cards' => $groups[0]->merge($groups[1])->merge($kicker),
-            ];
-
-        } elseif ($groups[0]->count() === 2) {
-            $kicker = $this->kickers($cards, $groups[0]);
-
-            $hands[] = [
-                'hand' => Hands::Pair,
-                'cards' => $groups[0]->merge($kicker),
-            ];
-        } else {
-            $hands[] = [
-                'hand' => Hands::HighCard,
+        // royal flush
+        if ($flush && $straight->last() === Rank::Ace->value) {
+            return $hand = [
+                'hand_rank' => Hands::RoyalFlush,
                 'cards' => $cards->take(-5),
             ];
         }
 
-        
+        // straight flush
+        if ($flush && $straight->isNotEmpty()) {
+            return $hand = [
+                'hand_rank' => Hands::StraightFlush,
+                'cards' => $straight->take(-5),
+            ];
+        }
+        // quads
+        if ($groups[0]->count() === 4) {
+            $kicker = $this->kickers($cards, $groups[0]);
+
+            return $hand = [
+                'hand_rank' => Hands::Quads,
+                'cards' => $groups[0]->merge($kicker),
+            ];
+        }
+
+        // house
+        if ($groups[0]->count() === 3 && $groups[1]->count() === 2) {
+            return $hand = [
+                'hand_rank' => Hands::House,
+                'cards' => $groups[0]->merge($groups[1]),
+            ];
+        }
+
+        // flush
+        if ($flush) {
+            return $hand = [
+                'hand_rank' => Hands::Flush,
+                'cards' => $flush->take(-5),
+            ];
+        }
+
+        // straight
+        if ($straight->isNotEmpty()) {
+            return $hand = [
+                'hand_rank' => Hands::Straight,
+                'cards' => $straight->take(-5),
+            ];
+        }
+
+        // trips
+        if ($groups[0]->count() === 3) {
+            $kicker = $this->kickers($cards, $groups[0]);
+
+            return $hand = [
+                'hand_rank' => Hands::Trips,
+                'cards' => $groups[0]->merge($kicker),
+            ];
+        }
+
+        // two pair
+        if ($groups[0]->count() === 2 && $groups[1]->count() === 2) {
+            $kicker = $this->kickers($cards, $groups[0]->merge($groups[1]));
+
+            return $hand = [
+                'hand_rank' => Hands::TwoPair,
+                'cards' => $groups[0]->merge($groups[1])->merge($kicker),
+            ];
+        }
+
+        // pair
+        if ($groups[0]->count() === 2) {
+            $kicker = $this->kickers($cards, $groups[0]);
+
+            return $hand = [
+                'hand_rank' => Hands::Pair,
+                'cards' => $groups[0]->merge($kicker),
+            ];
+        }
+
+        // high card
+        return $hand = [
+            'hand_rank' => Hands::HighCard,
+            'cards' => $cards->take(-5),
+        ];        
     }
 
     /**
