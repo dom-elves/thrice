@@ -165,18 +165,27 @@ class DeckService
         
         if ($groups[0]->count() === 4) {
             $hand = 'quads';
+            $kicker = $this->kickers($cards, $groups[0]);
+
         } elseif ($groups[0]->count() === 3 && $groups[1]->count() === 2) {
             $hand = 'full house';
+
         } elseif ($groups[0]->count() === 3) {
             $hand = 'trips';
+            $kicker = $this->kickers($cards, $groups[0]);
+
         } elseif ($groups[0]->count() === 2 && $groups[1]->count() === 2) {
             $hand = 'two pair';
+            $kicker = $this->kickers($cards, $groups[0]->merge($groups[1]));
+
         } elseif ($groups[0]->count() === 2) {
             $hand = 'pair';
+            $kicker = $this->kickers($cards, $groups[0]);
         } else {
             $hand = 'high card';
+
         }
-        
+
         dd($hand);
         return $hand;
     }
@@ -196,5 +205,13 @@ class DeckService
             ->last(fn ($window) => $window->last() - $window->first() === 4);
 
         return $straightValues ?? collect();
+    }
+
+    private function kickers(Collection $cards, Collection $groups): Collection
+    {
+        $kickers = $cards->reject(fn (Card $card) => $groups->contains($card))
+            ->sortByDesc(fn (Card $card) => $card->rank->value)->values();
+        
+        return $kickers->take(5 - $groups->count());
     }
 }
