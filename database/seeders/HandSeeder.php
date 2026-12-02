@@ -2,9 +2,9 @@
 
 namespace Database\Seeders;
 
-use App\Models\User;
 use App\Models\Game;
 use App\Models\GameUser;
+use App\Models\User;
 use Carbon\Carbon;
 use Database\Seeders\Game\GameUserHandSeeder;
 use Database\Seeders\Game\RowSeeder;
@@ -17,46 +17,46 @@ class HandSeeder extends Seeder
      * Seeder for creating different hands, just need to change configs.
      * By default, this will create a game with two users, and configs are only
      * necessary to change on user [0], the subject.
-     * 
+     *
      * user[0] will always use reds, user[1] will always use blacks, as will middle & top.
      * Any quads/trips/2p etc will be Aces & Kings
-     * 
+     *
      * Royal flush
      * - bottom: ['Jh', 'Qh', '10h', '2d', '3d'],
      * - user: ['Ah', 'Kh', '2d', '4d', '6d', '8d'],
-     * 
+     *
      * Straight flush (ace low)
      * - bottom: ['3h', '4h', '5h', '2d', '3d'],
      * - user: ['Ah', '2h', '2d', '4d', '6d', '8d'],
-     * 
+     *
      * Quads
      * - bottom: ['As', 'Ac', '5h', '2d', '3d'],
      * - user: ['Ah', 'Ad', '2d', '4d', '6d', '8d'],
-     * 
+     *
      * House
      * - bottom: ['As', '10d', '10h', '2d', '3d'],
      * - user: ['Ah', 'Ad', '2d', '4d', '6d', '8d'],
-     * 
+     *
      * Flush
      * - bottom: ['Jh', 'Qh', '10h', '2d', '3d'],
      * - user: ['4h', 'Kh', '2d', '4d', '6d', '8d'],
-     * 
+     *
      * Straight (ace low)
      * - bottom: ['3h', '4h', '5h', '2d', '3d'],
      * - user: ['Ah', '2d', '2h', '4d', '6d', '8d'],
-     * 
+     *
      * Trips
      * - bottom: ['As', 'Ac', '5h', '2d', '3d'],
      * - user: ['Ah', '7h', '2d', '4d', '6d', '8d'],
-     * 
+     *
      * Two Pair
      * - bottom: ['Ad', '10d', '10h', '2d', '3d'],
      * - user: ['Ah', '7d', '2d', '4d', '6d', '8d'],
-     * 
+     *
      * Pair
      * - bottom: ['Ad', 'Qh', '10h', '2d', '3d'],
      * - user: ['Ah', '7d', '2d', '4d', '6d', '8d'],
-     * 
+     *
      * High Card
      * - bottom: ['6h', '10d', '9h', '2d', '3d'],
      * - user: ['Ah', 'Kd', '2d', '4d', '6d', '8d'],
@@ -138,7 +138,7 @@ class HandSeeder extends Seeder
                 'cards' => ['3s', '7s', '3c', '7c', 'Qc'],
             ]);
 
-    // users
+        // users
         $this->call(GameUserHandSeeder::class, false,
             [
                 'gameUser' => $gameUsers[0],
@@ -148,7 +148,7 @@ class HandSeeder extends Seeder
         $this->call(GameUserHandSeeder::class, false,
             [
                 'gameUser' => $gameUsers[1],
-                'cards' => ['2c', '4c', '6c', '8c', '10c', 'Jc']
+                'cards' => ['2c', '4c', '6c', '8c', '10c', 'Jc'],
             ]);
     }
 }

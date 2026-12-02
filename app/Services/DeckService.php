@@ -139,16 +139,16 @@ class DeckService
         $rowCards = $deck->filter(fn (Card $card) => $row->contains($card->shorthand));
 
         $cards = $handCards->merge($rowCards)->sortBy(fn (Card $card) => $card->rank->value);
-        
+
         /* at this stage, array of card shorthands from redis
            has been converted into an ordered array of card objects */
-        
+
         $flush = $cards->groupBy(fn (Card $card) => $card->suit->name)
             ->first(fn ($group) => $group->count() >= 5);
-        
+
         $straight = $this->straightCards($cards);
-        
-        if ($flush && !$straight->isEmpty()) {
+
+        if ($flush && ! $straight->isEmpty()) {
             if ($flush->last()->rank === Rank::Ace && $straight->last() === Rank::Ace->value) {
                 $hand = 'royal flush';
             } else {
@@ -156,13 +156,13 @@ class DeckService
             }
         } elseif ($flush) {
             $hand = 'flush';
-        } elseif (!$straight->isEmpty()) {
+        } elseif (! $straight->isEmpty()) {
             $hand = 'straight';
         }
 
         $groups = $cards->groupBy(fn (Card $card) => $card->rank->value)
             ->sortByDesc(fn ($group) => $group->count())->values();
-        
+
         if ($groups[0]->count() === 4) {
             $hand = 'quads';
             $kicker = $this->kickers($cards, $groups[0]);
@@ -187,6 +187,7 @@ class DeckService
         }
 
         dd($hand);
+
         return $hand;
     }
 
@@ -211,7 +212,7 @@ class DeckService
     {
         $kickers = $cards->reject(fn (Card $card) => $groups->contains($card))
             ->sortByDesc(fn (Card $card) => $card->rank->value)->values();
-        
+
         return $kickers->take(5 - $groups->count());
     }
 }
