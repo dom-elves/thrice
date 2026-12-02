@@ -121,7 +121,7 @@ class HandSeeder extends Seeder
             [
                 'game' => $game,
                 'row' => 'bottom',
-                'cards' => ['Ad', 'Qh', '10h', '2d', '3d'], // change me
+                'cards' => ['3h', '4h', '5h', '6h', '3d'], // change me
             ]);
 
         $this->call(RowSeeder::class, false,
@@ -142,7 +142,7 @@ class HandSeeder extends Seeder
         $this->call(GameUserHandSeeder::class, false,
             [
                 'gameUser' => $gameUsers[0],
-                'cards' => ['Ah', '7d', '2d', '4d', '6d', '8d'], // and change me
+                'cards' => ['Ah', '2h', '2d', '4d', '6d', '8d'], // and change me
             ]);
 
         $this->call(GameUserHandSeeder::class, false,

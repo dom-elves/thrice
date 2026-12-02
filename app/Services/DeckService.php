@@ -120,70 +120,122 @@ class DeckService
 
     /**
      * Calculate a player's hand, for a given row.
-     * - build a deck
-     * - filter by player hand to retrieve card objects
-     * - filter by given row to retrieve card object
-     *
-     * - evaluate potential hands out of the 7 cards, ordered in asc
      *
      * @param  Collection<int, Card>  $cards
      * @param  string  $row,
+     *
+     * @return array<int, mixed>  $hand
      */
-    private function calcHand($cards, $row): string
+    private function calcHand($cards, $row): array
     {
+        /**
+         * - build a deck
+         * - create hand of card objects from shorthands in redis
+         * - create row of card objects from shorthand in redis
+         * - combine the two for 7 playable cards to evaluate a hand from
+         */
         $deck = $this->build();
-
         $handCards = $deck->filter(fn (Card $card) => $cards->contains($card->shorthand));
-        $hand = '';
         $row = collect(Redis::hgetall("{$row}:{$this->game->code}"));
         $rowCards = $deck->filter(fn (Card $card) => $row->contains($card->shorthand));
 
         $cards = $handCards->merge($rowCards)->sortBy(fn (Card $card) => $card->rank->value);
 
-        /* at this stage, array of card shorthands from redis
-           has been converted into an ordered array of card objects */
-
+        /**
+         * - at this stage, we have 7 cards sorted by ascending rank value
+         * - check for flush
+         * - check for straight
+         */
         $flush = $cards->groupBy(fn (Card $card) => $card->suit->name)
             ->first(fn ($group) => $group->count() >= 5);
 
         $straight = $this->straightCards($cards);
 
+        /**
+         * First, check for flushes/straights
+         * - flush + straight + highest rank in both is ace = royal flush
+         * - flush + straight = straight flush, take cards from straight as we know they are a flush too
+         * - for flush, just take top 5, ace always high
+         * - same for straight
+         */
         if ($flush && ! $straight->isEmpty()) {
             if ($flush->last()->rank === Rank::Ace && $straight->last() === Rank::Ace->value) {
-                $hand = 'royal flush';
+                $hand = [
+                    'hand' => 'Royal Flush',
+                    'cards' => $cards->take(-5),
+                ];
             } else {
-                $hand = 'straight flush';
+                $hand = [
+                    'hand' => 'Straight Flush',
+                    'cards' => $straight->take(-5),
+                ];
             }
         } elseif ($flush) {
-            $hand = 'flush';
+            $hand = [
+                'hand' => 'Flush',
+                'cards' => $flush->take(-5),
+            ];
         } elseif (! $straight->isEmpty()) {
-            $hand = 'straight';
+            $hand = [
+                'hand' => 'Straight',
+                'cards' => $straight->take(-5),
+            ];
         }
 
+        /**
+         * All other hands can be classed as 'groups'
+         * - order cards by group, e.g. quads will be groups of 4, 1, 1, 1
+         * - so for quads, take the group of 4 + highest kicker
+         * - for a house, group of 3 + group of 2, no kickers
+         * - trips is same as quads, just 2 kickers
+         * - two pair is highest groups of 2 + kicker
+         * - pair is similar, just 3 kickers
+         * - high card is like royal flush, top 5 cards
+         */
         $groups = $cards->groupBy(fn (Card $card) => $card->rank->value)
             ->sortByDesc(fn ($group) => $group->count())->values();
 
         if ($groups[0]->count() === 4) {
-            $hand = 'quads';
             $kicker = $this->kickers($cards, $groups[0]);
+
+            $hand = [
+                'hand' => 'Quads',
+                'cards' => $groups[0]->merge($kicker),
+            ];
 
         } elseif ($groups[0]->count() === 3 && $groups[1]->count() === 2) {
-            $hand = 'full house';
+            $hand = [
+                'hand' => 'Full House',
+                'cards' => $groups[0]->merge($groups[1]),
+            ];
 
         } elseif ($groups[0]->count() === 3) {
-            $hand = 'trips';
             $kicker = $this->kickers($cards, $groups[0]);
 
+            $hand = [
+                'hand' => 'Three of a Kind',
+                'cards' => $groups[0]->merge($kicker),
+            ];
         } elseif ($groups[0]->count() === 2 && $groups[1]->count() === 2) {
-            $hand = 'two pair';
             $kicker = $this->kickers($cards, $groups[0]->merge($groups[1]));
 
-        } elseif ($groups[0]->count() === 2) {
-            $hand = 'pair';
-            $kicker = $this->kickers($cards, $groups[0]);
-        } else {
-            $hand = 'high card';
+            $hand = [
+                'hand' => 'Two Pair',
+                'cards' => $groups[0]->merge($groups[1])->merge($kicker),
+            ];
 
+        } elseif ($groups[0]->count() === 2) {
+            $kicker = $this->kickers($cards, $groups[0]);
+
+            $hand = [
+                'hand' => 'Pair',
+                'cards' => $groups[0]->merge($kicker),
+            ];
+        } else {
+            $hand = [
+                'hand' => 'High Card',
+                'cards' => $cards->take(-5),
+            ];
         }
 
         return $hand;
