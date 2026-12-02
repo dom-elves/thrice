@@ -191,8 +191,8 @@ class DeckService
 
     /**
      * Check if given cards are a straight.
-     * 
-     * @param Collection<int, Card> $cards
+     *
+     * @param  Collection<int, Card>  $cards
      * @return Collection<int, int>
      */
     private function straightCards(Collection $cards): Collection
@@ -215,8 +215,8 @@ class DeckService
     /**
      * Calculate kickers for hands that don't use five cards.
      *
-     * @param Collection<int, Card> $cards
-     * @param Collection<int, Card> $groups - the grouped cards used in the hand.
+     * @param  Collection<int, Card>  $cards
+     * @param  Collection<int, Card>  $groups  - the grouped cards used in the hand.
      * @return Collection<int, Card>
      */
     private function kickers(Collection $cards, Collection $groups): Collection
