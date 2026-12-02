@@ -11,6 +11,8 @@ class StoreHand implements ShouldQueue
 
     /**
      * Create a new job instance.
+     *
+     * @param  array<mixed>  $hand
      */
     public function __construct(
         public array $hand,
