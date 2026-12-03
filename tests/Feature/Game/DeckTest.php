@@ -5,6 +5,7 @@ use App\Events\Game\DealBoard;
 use App\Events\GameUser\Hand;
 use App\Models\Game;
 use App\Models\GameUser;
+use App\Models\Hand as GameHand;
 use App\Models\User;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Redis;
@@ -62,6 +63,11 @@ test('starting a game deals the board', function () {
     Event::fake([DealBoard::class]);
 
     $game = Game::factory()->create();
+
+    GameHand::factory()->create([
+        'game_id' => $game->id,
+    ]);
+
     $this->users->map(fn ($user) => GameUser::factory()->create([
         'user_id' => $user->id,
         'game_id' => $game->id,

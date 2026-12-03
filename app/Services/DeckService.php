@@ -77,7 +77,7 @@ class DeckService
                 'top_card_2' => $cards[5]->shorthand,
             ]);
 
-            StoreHand::dispatch($cards, $gameUserId, $currentHand->id);
+            // StoreHand::dispatch($cards, $gameUserId, $currentHand->id);
 
             event(new Hand($gameUserId, $cards->pluck('shorthand')->toArray()));
         }
