@@ -10,17 +10,18 @@ use Illuminate\Database\Eloquent\Model;
  * @property int $id
  * @property int $game_user_id
  * @property int $hand_id
- * @property array $bottom_cards
+ * @property array<int, string> $bottom_cards
  * @property string $bottom_hand
- * @property array $middle_cards
+ * @property array<int, string> $middle_cards
  * @property string $middle_hand
- * @property array $top_cards
+ * @property array<int, string> $top_cards
  * @property string $top_hand
  */
 #[Fillable(['game_user_id', 'hand_id', 'bottom_cards', 'bottom_hand', 'middle_cards', 'middle_hand', 'top_cards', 'top_hand'])]
 
 class GameUserHand extends Model
 {
+    /** @use HasFactory<GameUserHandFactory> */
     use HasFactory;
 
     /**

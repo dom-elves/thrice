@@ -16,6 +16,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class Hand extends Model
 {
+    /** @use HasFactory<HandFactory> */
     use HasFactory;
 
     /**
@@ -33,7 +34,7 @@ class Hand extends Model
      *
      * @return HasMany<GameUserHand, $this>
      */
-    public function hands()
+    public function gameUserHands()
     {
         return $this->hasMany(GameUserHand::class);
     }
