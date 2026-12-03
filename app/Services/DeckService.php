@@ -6,10 +6,10 @@ use App\Enums\Hands;
 use App\Enums\Rank;
 use App\Enums\Suit;
 use App\Events\Game\DealBoard;
-use App\Events\GameUser\Hand;
+use App\Events\GameUser\HandDelt;
 use App\Jobs\StoreHand;
 use App\Models\Game;
-use App\Models\Hand as GameHand;
+use App\Models\Hand;
 use App\ValueObjects\Card;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Redis;
@@ -61,7 +61,7 @@ class DeckService
                 'cards' => $deck->splice(0, 6)->values(),
             ]);
 
-        $currentHand = GameHand::latest()->first();
+        // $currentHand = GameHand::latest()->first();
 
         // adding cards to each game user hash
         foreach ($seats as $seat) {
@@ -79,7 +79,7 @@ class DeckService
 
             // StoreHand::dispatch($cards, $gameUserId, $currentHand->id);
 
-            event(new Hand($gameUserId, $cards->pluck('shorthand')->toArray()));
+            event(new HandDealt($gameUserId, $cards->pluck('shorthand')->toArray()));
         }
 
         $board = [];
@@ -126,8 +126,9 @@ class DeckService
 
             $handData[$row] = $this->calcHand(collect($pairs[$row]), $row);
         }
+        dd($handData);
         // todo: notif for $handData, as that is the actual played hand
-        // StoreHand::dispatch($handData);
+        StoreHand::dispatch($handData);
     }
 
     /**

@@ -2,7 +2,7 @@
 
 use App\Events\Game\Deal;
 use App\Events\Game\DealBoard;
-use App\Events\GameUser\Hand;
+use App\Events\GameUser\HandDealt;
 use App\Models\Game;
 use App\Models\GameUser;
 use App\Models\Hand as GameHand;

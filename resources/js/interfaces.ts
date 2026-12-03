@@ -45,7 +45,7 @@ export interface DealBoard {
     board: Array<Row>;
 }
 
-export interface Hand {
+export interface HandDealt {
     cards: Array<string>;
 }
 
