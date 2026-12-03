@@ -113,7 +113,7 @@ class DeckService
             array_merge($cards, ['hand_locked' => true]
             ));
 
-        // $currentHand = GameHand::latest()->first();
+        $currentHand = GameHand::latest()->first();
 
         foreach ($this->rows as $row) {
             $handData['hand_id'] = $currentHand->id;
@@ -166,7 +166,7 @@ class DeckService
             ->sortByDesc(fn ($group) => $group->count())->values();
 
         // royal flush
-        if ($flush && $straight->last() === Rank::Ace->value) {
+        if ($flush && $straight->last() == Rank::Ace->value) {
             return $hand = [
                 'hand_rank' => Hands::RoyalFlush,
                 'cards' => $cards->take(-5),

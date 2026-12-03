@@ -9,7 +9,12 @@ use Illuminate\Database\Eloquent\Model;
  * @property int $id
  * @property int $game_user_id
  * @property int $hand_id
- * @property json $hand_cards
+ * @property array $bottom_cards
+ * @property string $bottom_hand
+ * @property array $middle_cards
+ * @property string $middle_hand
+ * @property array $top_cards
+ * @property string $top_hand
  */
 #[Fillable(['game_user_id', 'hand_id', 'bottom_cards', 'bottom_hand', 'middle_cards', 'middle_hand', 'top_cards', 'top_hand'])]
 
@@ -18,20 +23,20 @@ class GameUserHand extends Model
     /**
      * Game that the game hand belongs to.
      *
-     * @return BelongsToOne<Game, $this>
+     * @return BelongsTo<Game, $this>
      */
     public function gameUser()
     {
-        return $this->belongsToOne(GameUser::class);
+        return $this->belongsTo(GameUser::class);
     }
 
     /**
      * Game that the game hand belongs to.
      *
-     * @return BelongsToOne<Hand, $this>
+     * @return BelongsTo<Hand, $this>
      */
     public function hand()
     {
-        return $this->belongsToOne(Hand::class);
+        return $this->belongsTo(Hand::class);
     }
 }
