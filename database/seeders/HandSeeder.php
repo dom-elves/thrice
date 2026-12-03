@@ -4,6 +4,7 @@ namespace Database\Seeders;
 
 use App\Models\Game;
 use App\Models\GameUser;
+use App\Models\GameUserHand;
 use App\Models\Hand;
 use App\Models\User;
 use Carbon\Carbon;
@@ -72,7 +73,7 @@ class HandSeeder extends Seeder
             'started' => true,
         ]);
 
-        Hand::factory()->create([
+        $hand = Hand::factory()->create([
             'game_id' => $game->id,
         ]);
 
@@ -123,7 +124,7 @@ class HandSeeder extends Seeder
 
         GameUserHand::factory()->create([
             'hand_id' => $hand->id,
-            'game_user_id' => $gameUser[1]->id,
+            'game_user_id' => $gameUsers[1]->id,
             'bottom_cards' => json_encode([
                 'bottom_card_1' => '2c',
                 'bottom_card_2' => '4c',
@@ -142,7 +143,7 @@ class HandSeeder extends Seeder
 
         GameUserHand::factory()->create([
             'hand_id' => $hand->id,
-            'game_user_id' => $gameUser[0]->id,
+            'game_user_id' => $gameUsers[0]->id,
             'bottom_cards' => json_encode([
                 'bottom_card_1' => $user_cards[0],
                 'bottom_card_2' => $user_cards[1],
