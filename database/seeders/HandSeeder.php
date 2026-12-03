@@ -72,7 +72,7 @@ class HandSeeder extends Seeder
             'started' => true,
         ]);
 
-        Hand::create([
+        Hand::factory()->create([
             'game_id' => $game->id,
         ]);
 
@@ -121,7 +121,7 @@ class HandSeeder extends Seeder
             ]);
         }
 
-        GameUserHand::create([
+        GameUserHand::factory()->create([
             'hand_id' => $hand->id,
             'game_user_id' => $gameUser[1]->id,
             'bottom_cards' => json_encode([
@@ -140,7 +140,7 @@ class HandSeeder extends Seeder
 
         $user_cards = ['Ah', '2d', '2h', '4d', '6d', '8d'];
 
-        GameUserHand::create([
+        GameUserHand::factory()->create([
             'hand_id' => $hand->id,
             'game_user_id' => $gameUser[0]->id,
             'bottom_cards' => json_encode([
