@@ -22,7 +22,7 @@ use Illuminate\Database\Eloquent\Model;
 class GameUserHand extends Model
 {
     use HasFactory;
-    
+
     /**
      * Game that the game hand belongs to.
      *
