@@ -2,8 +2,6 @@
 
 namespace App\Models;
 
-use App\Models\GameUser;
-use App\Models\Hand;
 use Database\Factories\GameUserHandFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
