@@ -27,7 +27,7 @@ beforeEach(function () {
  * Fake hand so each user hand can be asserted after deal
  */
 test('starting a game deals hands to seated players', function () {
-    Event::fake([Hand::class]);
+    Event::fake([HandDealt::class]);
 
     $game = Game::factory()->create();
     $gameUsers = $this->users->map(fn ($user) => GameUser::factory()->create([
