@@ -49,7 +49,7 @@ test('starting a game deals hands to seated players', function () {
         $cards = Redis::hgetall("game_user:{$gameUser->id}");
         $cards = array_values($cards);
 
-        Event::assertDispatched(Hand::class, function (Hand $event) use ($gameUser, $cards) {
+        Event::assertDispatched(HandDealt::class, function (HandDealt $event) use ($gameUser, $cards) {
             return $event->gameUserId == $gameUser->id
                 && $event->hand == $cards;
         });

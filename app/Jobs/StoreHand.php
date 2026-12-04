@@ -17,7 +17,7 @@ class StoreHand implements ShouldQueue
      * @param  Collection<int, mixed>  $cards
      */
     public function __construct(
-        public Collection $cards,
+        public array $cards,
         public string $gameUserId,
         public string $handId,
     ) {
@@ -29,20 +29,20 @@ class StoreHand implements ShouldQueue
      */
     public function handle(): void
     {
-        GameUserHand::create([
+        GameUserHand::updateOrCreate([
             'game_user_id' => $this->gameUserId,
             'hand_id' => $this->handId,
             'bottom_cards' => json_encode([
-                'bottom_card_1' => $this->cards[0]->shorthand,
-                'bottom_card_2' => $this->cards[1]->shorthand,
+                'bottom_card_1' => $this->cards['bottom_card_1'],
+                'bottom_card_2' => $this->cards['bottom_card_2'],
             ]),
             'middle_cards' => json_encode([
-                'middle_card_1' => $this->cards[2]->shorthand,
-                'middle_card_2' => $this->cards[3]->shorthand,
+                'middle_card_1' => $this->cards['middle_card_1'],
+                'middle_card_2' => $this->cards['middle_card_2'],
             ]),
             'top_cards' => json_encode([
-                'top_card_1' => $this->cards[4]->shorthand,
-                'top_card_2' => $this->cards[5]->shorthand,
+                'top_card_1' => $this->cards['top_card_1'],
+                'top_card_2' => $this->cards['top_card_2'],
             ]),
         ]);
     }

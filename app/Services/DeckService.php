@@ -104,31 +104,56 @@ class DeckService
     /**
      * Locks the player's hand in the order they've set.
      *
+     * Uses game seat ids to check other user's hand_locked status.
+     * - grab seats & relative game user ids
+     * - start a pipe
+     * - get the hand_locked value of each id
+     * - execute to see if they are locked or not
+     * - locked returns a '1', not locked returns a '0', use straict comparison to filter,
+     * - as an empty seat returns false.
+     * - finally, filter out false (empty) seats and see if everyone is locked
+     * - calc winner if so
+     *
      * @param  array<string>  $cards,
      * @param  string  $gameUserId,
      */
-    public function lockHand($cards, $gameUserId): void
+    public function lockHand($cards, $gameUser): void
     {
-        Redis::hmset("game_user:{$gameUserId}",
+        Redis::hmset("game_user:{$gameUser->id}",
             array_merge($cards, ['hand_locked' => true]
             ));
 
-        $currentHand = GameHand::latest()->first();
+        $seats =  Redis::hgetall("game_seats:{$gameUser->game->code}");
+        $pipe = Redis::pipeline();
 
-        foreach ($this->rows as $row) {
-            $handData['hand_id'] = $currentHand->id;
-            $handData['game_user_id'] = $gameUserId;
-
-            $pairs[$row] = [
-                $cards["{$row}_card_1"],
-                $cards["{$row}_card_2"],
-            ];
-
-            $handData[$row] = $this->calcHand(collect($pairs[$row]), $row);
+        foreach ($seats as $seat => $guid) {
+            $pipe->hGet("game_user:{$guid}", 'hand_locked');
         }
-        dd($handData);
-        // todo: notif for $handData, as that is the actual played hand
-        StoreHand::dispatch($handData);
+
+        $results = $pipe->exec();
+
+        $occupiedSeats = array_filter($results, fn($r) => $r !== false);
+
+        if (array_filter($occupiedSeats, fn($s) => $s !== '1')) {
+            // calculate winner
+        }
+
+        // $currentHand = Hand::latest()->first();
+
+        // foreach ($this->rows as $row) {
+        //     $handData['hand_id'] = $currentHand->id;
+        //     $handData['game_user_id'] = $gameUserId;
+
+        //     $pairs[$row] = [
+        //         $cards["{$row}_card_1"],
+        //         $cards["{$row}_card_2"],
+        //     ];
+
+        //     // todo: maybe better to calc winner all at once?
+        //     $handData[$row] = $this->calcHand(collect($pairs[$row]), $row);
+        // }
+
+        // StoreHand::dispatch($cards, $gameUserId, $currentHand->id);
     }
 
     /**

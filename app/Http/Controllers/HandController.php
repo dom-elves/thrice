@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\GameUser;
+use App\Models\Hand;
 use App\Services\DeckService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -20,7 +21,7 @@ class HandController extends Controller
         ]);
 
         (new DeckService($gameUser->game))
-            ->lockHand($validated['cards'], (string) $gameUser->id);
+            ->lockHand($validated['cards'], $gameUser);
 
         return back();
     }
