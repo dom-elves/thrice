@@ -5,7 +5,6 @@ namespace App\Jobs;
 use App\Models\GameUserHand;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
-use Illuminate\Support\Collection;
 
 class StoreHand implements ShouldQueue
 {
@@ -14,7 +13,7 @@ class StoreHand implements ShouldQueue
     /**
      * Create a new job instance.
      *
-     * @param  Collection<int, mixed>  $cards
+     * @param  array <int, mixed>  $cards
      */
     public function __construct(
         public array $cards,
