@@ -6,6 +6,7 @@ use App\Enums\Hands;
 use App\Enums\Rank;
 use App\Enums\Suit;
 use App\Events\Game\DealBoard;
+use App\Events\Game\HandOver;
 use App\Events\GameUser\HandDelt;
 use App\Jobs\StoreHand;
 use App\Models\Game;
@@ -115,9 +116,10 @@ class DeckService
      * - calc winner if so
      *
      * @param  array<string>  $cards,
-     * @param  string  $gameUserId,
+     * @param  GameUser  $gameUser,
+     * @param  Hand $hand,
      */
-    public function lockHand($cards, $gameUser): void
+    public function lockHand($cards, $gameUser, $hand): void
     {
         Redis::hmset("game_user:{$gameUser->id}",
             array_merge($cards, ['hand_locked' => true]
@@ -133,9 +135,9 @@ class DeckService
         $results = $pipe->exec();
 
         $occupiedSeats = array_filter($results, fn($r) => $r !== false);
-
-        if (array_filter($occupiedSeats, fn($s) => $s !== '1')) {
-            // calculate winner
+        
+        if (array_filter($occupiedSeats, fn($s) => $s === '1')) {
+            event(new HandOver($hand));
         }
 
         // $currentHand = Hand::latest()->first();
