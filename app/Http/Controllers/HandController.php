@@ -24,7 +24,7 @@ class HandController extends Controller
         // just don't want to change routem odel binding yet til i know for certain
         // that's how it'll pan out
         // or just lookup and deny if record exists
-        $hand = Hand::latest()->get()->first();
+        $hand = Hand::latest()->first();
 
         (new DeckService($gameUser->game))
             ->lockHand($validated['cards'], $gameUser, $hand);

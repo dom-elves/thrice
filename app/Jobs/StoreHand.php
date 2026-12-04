@@ -13,7 +13,7 @@ class StoreHand implements ShouldQueue
     /**
      * Create a new job instance.
      *
-     * @param  array <int, mixed>  $cards
+     * @param  array{bottom_card_1: string, bottom_card_2: string, middle_card_1: string, middle_card_2: string, top_card_1: string, top_card_2: string}  $cards
      */
     public function __construct(
         public array $cards,
