@@ -26,9 +26,9 @@ class HandController extends Controller
         // or just lookup and deny if record exists
         $hand = Hand::latest()->get()->first();
 
-
         (new DeckService($gameUser->game))
             ->lockHand($validated['cards'], $gameUser, $hand);
+
         // todo: use redis ttl to disable lock button
         return back();
     }

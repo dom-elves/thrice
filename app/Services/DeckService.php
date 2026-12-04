@@ -7,7 +7,6 @@ use App\Enums\Rank;
 use App\Enums\Suit;
 use App\Events\Game\DealBoard;
 use App\Events\Game\HandOver;
-use App\Events\GameUser\HandDelt;
 use App\Jobs\StoreHand;
 use App\Models\Game;
 use App\Models\Hand;
@@ -117,7 +116,7 @@ class DeckService
      *
      * @param  array<string>  $cards,
      * @param  GameUser  $gameUser,
-     * @param  Hand $hand,
+     * @param  Hand  $hand,
      */
     public function lockHand($cards, $gameUser, $hand): void
     {
@@ -125,7 +124,7 @@ class DeckService
             array_merge($cards, ['hand_locked' => true]
             ));
 
-        $seats =  Redis::hgetall("game_seats:{$gameUser->game->code}");
+        $seats = Redis::hgetall("game_seats:{$gameUser->game->code}");
         $pipe = Redis::pipeline();
 
         foreach ($seats as $seat => $guid) {
@@ -134,9 +133,9 @@ class DeckService
 
         $results = $pipe->exec();
 
-        $occupiedSeats = array_filter($results, fn($r) => $r !== false);
-        
-        if (array_filter($occupiedSeats, fn($s) => $s === '1')) {
+        $occupiedSeats = array_filter($results, fn ($r) => $r !== false);
+
+        if (array_filter($occupiedSeats, fn ($s) => $s === '1')) {
             event(new HandOver($hand));
         }
 

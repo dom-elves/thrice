@@ -3,8 +3,6 @@
 namespace App\Listeners\Game;
 
 use App\Events\Game\HandOver;
-use Illuminate\Contracts\Queue\ShouldQueue;
-use Illuminate\Queue\InteractsWithQueue;
 
 class CalculateWinner
 {
@@ -23,6 +21,5 @@ class CalculateWinner
     {
         $hands = $event->hand->gameUserHands;
 
-        
     }
 }
