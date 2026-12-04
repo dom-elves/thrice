@@ -9,7 +9,7 @@ use Illuminate\Contracts\Broadcasting\ShouldBroadcast;
 use Illuminate\Foundation\Events\Dispatchable;
 use Illuminate\Queue\SerializesModels;
 
-class Hand implements ShouldBroadcast
+class HandDealt implements ShouldBroadcast
 {
     use Dispatchable, InteractsWithSockets, SerializesModels;
 
@@ -37,7 +37,7 @@ class Hand implements ShouldBroadcast
 
     public function broadcastAs(): string
     {
-        return 'player.hand';
+        return 'hand.dealt';
     }
 
     /**

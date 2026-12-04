@@ -6,9 +6,12 @@ use App\Enums\Hands;
 use App\Enums\Rank;
 use App\Enums\Suit;
 use App\Events\Game\DealBoard;
-use App\Events\GameUser\Hand;
+use App\Events\Game\HandOver;
+use App\Events\GameUser\HandDealt;
 use App\Jobs\StoreHand;
 use App\Models\Game;
+use App\Models\GameUser;
+use App\Models\Hand;
 use App\ValueObjects\Card;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Redis;
@@ -60,6 +63,8 @@ class DeckService
                 'cards' => $deck->splice(0, 6)->values(),
             ]);
 
+        // $currentHand = GameHand::latest()->first();
+
         // adding cards to each game user hash
         foreach ($seats as $seat) {
             $gameUserId = $seat['gameUserId'];
@@ -74,7 +79,9 @@ class DeckService
                 'top_card_2' => $cards[5]->shorthand,
             ]);
 
-            event(new Hand($gameUserId, $cards->pluck('shorthand')->toArray()));
+            // StoreHand::dispatch($cards, $gameUserId, $currentHand->id);
+
+            event(new HandDealt($gameUserId, $cards->pluck('shorthand')->toArray()));
         }
 
         $board = [];
@@ -99,183 +106,222 @@ class DeckService
     /**
      * Locks the player's hand in the order they've set.
      *
+     * Uses game seat ids to check other user's hand_locked status.
+     * - grab seats & relative game user ids
+     * - start a pipe
+     * - get the hand_locked value of each id
+     * - execute to see if they are locked or not
+     * - locked returns a '1', not locked returns a '0', use straict comparison to filter,
+     * - as an empty seat returns false.
+     * - finally, filter out false (empty) seats and see if everyone is locked
+     * - calc winner if so
+     *
      * @param  array<string>  $cards,
-     * @param  string  $gameUserId,
+     * @param  GameUser  $gameUser,
+     * @param  Hand  $hand,
      */
-    public function lockHand($cards, $gameUserId): void
+    public function lockHand($cards, $gameUser, $hand): void
     {
-        Redis::hmset("game_user:{$gameUserId}",
+        Redis::hmset("game_user:{$gameUser->id}",
             array_merge($cards, ['hand_locked' => true]
             ));
 
-        foreach ($this->rows as $row) {
-            $pairs[$row] = [
-                $cards["{$row}_card_1"],
-                $cards["{$row}_card_2"],
-            ];
+        $seats = Redis::hgetall("game_seats:{$gameUser->game->code}");
+        $pipe = Redis::pipeline();
 
-            $hand = $this->calcHand(collect($pairs[$row]), $row);
-
-            StoreHand::dispatch($hand, $row);
+        foreach ($seats as $seat => $guid) {
+            $pipe->hGet("game_user:{$guid}", 'hand_locked');
         }
+
+        $results = $pipe->exec();
+
+        $occupiedSeats = array_filter($results, fn ($r) => $r !== false);
+
+        if (array_filter($occupiedSeats, fn ($s) => $s === '1')) {
+            event(new HandOver($hand));
+        }
+
+        // $currentHand = Hand::latest()->first();
+
+        // foreach ($this->rows as $row) {
+        //     $handData['hand_id'] = $currentHand->id;
+        //     $handData['game_user_id'] = $gameUserId;
+
+        //     $pairs[$row] = [
+        //         $cards["{$row}_card_1"],
+        //         $cards["{$row}_card_2"],
+        //     ];
+
+        //     // todo: maybe better to calc winner all at once?
+        //     $handData[$row] = $this->calcHand(collect($pairs[$row]), $row);
+        // }
+
+        // StoreHand::dispatch($cards, $gameUserId, $currentHand->id);
     }
 
-    /**
-     * Calculate a player's hand, for a given row.
-     *
-     * @param  Collection<int, Card>  $cards
-     * @param  string  $row,
-     * @return array<string, mixed> $hand
-     */
-    private function calcHand($cards, $row): array
-    {
-        /**
-         * - build a deck
-         * - create hand of card objects from shorthands in redis
-         * - create row of card objects from shorthand in redis
-         * - combine the two for 7 playable cards to evaluate a hand from
-         */
-        $deck = $this->build();
-        $handCards = $deck->filter(fn (Card $card) => $cards->contains($card->shorthand));
-        $row = collect(Redis::hgetall("{$row}:{$this->game->code}"));
-        $rowCards = $deck->filter(fn (Card $card) => $row->contains($card->shorthand));
+    // /**
+    //  * Calculate a player's hand, for a given row.
+    //  *
+    //  * @param  Collection<int, Card>  $cards
+    //  * @param  string  $row,
+    //  * @return array<string, mixed> $hand
+    //  */
+    // private function calcHand($cards, $row): array
+    // {
+    //     /**
+    //      * - build a deck
+    //      * - create hand of card objects from shorthands in redis
+    //      * - create row of card objects from shorthand in redis
+    //      * - combine the two for 7 playable cards to evaluate a hand from
+    //      */
+    //     $deck = $this->build();
+    //     $handCards = $deck->filter(fn (Card $card) => $cards->contains($card->shorthand));
+    //     $row = collect(Redis::hgetall("{$row}:{$this->game->code}"));
+    //     $rowCards = $deck->filter(fn (Card $card) => $row->contains($card->shorthand));
 
-        $cards = $handCards->merge($rowCards)->sortBy(fn (Card $card) => $card->rank->value);
+    //     $cards = $handCards->merge($rowCards)->sortBy(fn (Card $card) => $card->rank->value);
 
-        /**
-         * - at this stage, we have 7 cards sorted by ascending rank value
-         * - check for flush
-         * - check for straight
-         */
-        $flush = $cards->groupBy(fn (Card $card) => $card->suit->name)
-            ->first(fn ($group) => $group->count() >= 5);
+    //     /**
+    //      * - at this stage, we have 7 cards sorted by ascending rank value
+    //      * - check for flush
+    //      * - check for straight
+    //      */
+    //     $flush = $cards->groupBy(fn (Card $card) => $card->suit->name)
+    //         ->first(fn ($group) => $group->count() >= 5);
 
-        $straight = $this->straightCards($cards);
+    //     $straight = $this->straightCards($cards);
 
-        $groups = $cards->groupBy(fn (Card $card) => $card->rank->value)
-            ->sortByDesc(fn ($group) => $group->count())->values();
+    //     $groups = $cards->groupBy(fn (Card $card) => $card->rank->value)
+    //         ->sortByDesc(fn ($group) => $group->count())->values();
 
-        // royal flush
-        if ($flush && $straight->last() === Rank::Ace->value) {
-            return $hand = [
-                'hand_rank' => Hands::RoyalFlush,
-                'cards' => $cards->take(-5),
-            ];
-        }
+    //     // royal flush
+    //     if ($flush && $straight->last()?->rank->value === Rank::Ace->value) {
+    //         return $hand = [
+    //             'hand_rank' => Hands::RoyalFlush,
+    //             'cards' => $cards->take(-5),
+    //         ];
+    //     }
 
-        // straight flush
-        if ($flush && $straight->isNotEmpty()) {
-            return $hand = [
-                'hand_rank' => Hands::StraightFlush,
-                'cards' => $straight->take(-5),
-            ];
-        }
-        // quads
-        if ($groups[0]->count() === 4) {
-            $kicker = $this->kickers($cards, $groups[0]);
+    //     // straight flush
+    //     if ($flush && $straight->isNotEmpty()) {
+    //         return $hand = [
+    //             'hand_rank' => Hands::StraightFlush,
+    //             'cards' => $flush->take(-5),
+    //         ];
+    //     }
+    //     // quads
+    //     if ($groups[0]->count() === 4) {
+    //         $kicker = $this->kickers($cards, $groups[0]);
 
-            return $hand = [
-                'hand_rank' => Hands::Quads,
-                'cards' => $groups[0]->merge($kicker),
-            ];
-        }
+    //         return $hand = [
+    //             'hand_rank' => Hands::Quads,
+    //             'cards' => $groups[0]->merge($kicker),
+    //         ];
+    //     }
 
-        // house
-        if ($groups[0]->count() === 3 && $groups[1]->count() === 2) {
-            return $hand = [
-                'hand_rank' => Hands::House,
-                'cards' => $groups[0]->merge($groups[1]),
-            ];
-        }
+    //     // house
+    //     if ($groups[0]->count() === 3 && $groups[1]->count() === 2) {
+    //         return $hand = [
+    //             'hand_rank' => Hands::House,
+    //             'cards' => $groups[0]->merge($groups[1]),
+    //         ];
+    //     }
 
-        // flush
-        if ($flush) {
-            return $hand = [
-                'hand_rank' => Hands::Flush,
-                'cards' => $flush->take(-5),
-            ];
-        }
+    //     // flush
+    //     if ($flush) {
+    //         return $hand = [
+    //             'hand_rank' => Hands::Flush,
+    //             'cards' => $flush->take(-5),
+    //         ];
+    //     }
 
-        // straight
-        if ($straight->isNotEmpty()) {
-            return $hand = [
-                'hand_rank' => Hands::Straight,
-                'cards' => $straight->take(-5),
-            ];
-        }
+    //     // straight
+    //     if ($straight->isNotEmpty()) {
+    //         return $hand = [
+    //             'hand_rank' => Hands::Straight,
+    //             'cards' => $straight->take(-5),
+    //         ];
+    //     }
 
-        // trips
-        if ($groups[0]->count() === 3) {
-            $kicker = $this->kickers($cards, $groups[0]);
+    //     // trips
+    //     if ($groups[0]->count() === 3) {
+    //         $kicker = $this->kickers($cards, $groups[0]);
 
-            return $hand = [
-                'hand_rank' => Hands::Trips,
-                'cards' => $groups[0]->merge($kicker),
-            ];
-        }
+    //         return $hand = [
+    //             'hand_rank' => Hands::Trips,
+    //             'cards' => $groups[0]->merge($kicker),
+    //         ];
+    //     }
 
-        // two pair
-        if ($groups[0]->count() === 2 && $groups[1]->count() === 2) {
-            $kicker = $this->kickers($cards, $groups[0]->merge($groups[1]));
+    //     // two pair
+    //     if ($groups[0]->count() === 2 && $groups[1]->count() === 2) {
+    //         $kicker = $this->kickers($cards, $groups[0]->merge($groups[1]));
 
-            return $hand = [
-                'hand_rank' => Hands::TwoPair,
-                'cards' => $groups[0]->merge($groups[1])->merge($kicker),
-            ];
-        }
+    //         return $hand = [
+    //             'hand_rank' => Hands::TwoPair,
+    //             'cards' => $groups[0]->merge($groups[1])->merge($kicker),
+    //         ];
+    //     }
 
-        // pair
-        if ($groups[0]->count() === 2) {
-            $kicker = $this->kickers($cards, $groups[0]);
+    //     // pair
+    //     if ($groups[0]->count() === 2) {
+    //         $kicker = $this->kickers($cards, $groups[0]);
 
-            return $hand = [
-                'hand_rank' => Hands::Pair,
-                'cards' => $groups[0]->merge($kicker),
-            ];
-        }
+    //         return $hand = [
+    //             'hand_rank' => Hands::Pair,
+    //             'cards' => $groups[0]->merge($kicker),
+    //         ];
+    //     }
 
-        // high card
-        return $hand = [
-            'hand_rank' => Hands::HighCard,
-            'cards' => $cards->take(-5),
-        ];
-    }
+    //     // high card
+    //     return $hand = [
+    //         'hand_rank' => Hands::HighCard,
+    //         'cards' => $cards->take(-5),
+    //     ];
+    // }
 
-    /**
-     * Check if given cards are a straight.
-     *
-     * @param  Collection<int, Card>  $cards
-     * @return Collection<int, int>
-     */
-    private function straightCards(Collection $cards): Collection
-    {
-        $cardValues = $cards->map(fn (Card $card) => $card->rank->value);
+    // /**
+    //  * Check if given cards are a straight.
+    //  *
+    //  * @param  Collection<int, Card>  $cards
+    //  * @return Collection<int, Card>
+    //  */
+    // private function straightCards(Collection $cards): Collection
+    // {
+    //     $cardValues = $cards->map(fn (Card $card) => $card->rank->value);
 
-        // if there is an ace, push a 1 so it can play low
-        if ($cardValues->contains(14)) {
-            $cardValues->unshift(1);
-        }
+    //     // if there is an ace, push a 1 so it can play low
+    //     if ($cardValues->contains(14)) {
+    //         $cardValues->unshift(1);
+    //     }
 
-        // taking last from first with a 5 slide will play highest straight
-        $straightValues = $cardValues->unique()->sort()->values()
-            ->sliding(5)
-            ->last(fn ($window) => $window->last() - $window->first() === 4);
+    //     // taking last from first with a 5 slide will play highest straight
+    //     $straightValues = $cardValues->unique()->sort()->values()
+    //         ->sliding(5)
+    //         ->last(fn ($window) => $window->last() - $window->first() === 4);
 
-        return $straightValues ?? collect();
-    }
+    //     if ($straightValues === null) {
+    //         return collect();
+    //     }
 
-    /**
-     * Calculate kickers for hands that don't use five cards.
-     *
-     * @param  Collection<int, Card>  $cards
-     * @param  Collection<int, Card>  $groups  - the grouped cards used in the hand.
-     * @return Collection<int, Card>
-     */
-    private function kickers(Collection $cards, Collection $groups): Collection
-    {
-        $kickers = $cards->reject(fn (Card $card) => $groups->contains($card))
-            ->sortByDesc(fn (Card $card) => $card->rank->value)->values();
+    //     // map values back into cards
+    //     return $straightValues->map(fn (int $value) => $cards->first(
+    //         fn (Card $card) => $card->rank->value === ($value === 1 ? 14 : $value)
+    //     ))->values();
+    // }
 
-        return $kickers->take(5 - $groups->count());
-    }
+    // /**
+    //  * Calculate kickers for hands that don't use five cards.
+    //  *
+    //  * @param  Collection<int, Card>  $cards
+    //  * @param  Collection<int, Card>  $groups  - the grouped cards used in the hand.
+    //  * @return Collection<int, Card>
+    //  */
+    // private function kickers(Collection $cards, Collection $groups): Collection
+    // {
+    //     $kickers = $cards->reject(fn (Card $card) => $groups->contains($card))
+    //         ->sortByDesc(fn (Card $card) => $card->rank->value)->values();
+
+    //     return $kickers->take(5 - $groups->count());
+    // }
 }
