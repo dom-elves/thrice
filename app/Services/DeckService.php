@@ -280,48 +280,48 @@ class DeckService
     //     ];
     // }
 
-    /**
-     * Check if given cards are a straight.
-     *
-     * @param  Collection<int, Card>  $cards
-     * @return Collection<int, Card>
-     */
-    private function straightCards(Collection $cards): Collection
-    {
-        $cardValues = $cards->map(fn (Card $card) => $card->rank->value);
+    // /**
+    //  * Check if given cards are a straight.
+    //  *
+    //  * @param  Collection<int, Card>  $cards
+    //  * @return Collection<int, Card>
+    //  */
+    // private function straightCards(Collection $cards): Collection
+    // {
+    //     $cardValues = $cards->map(fn (Card $card) => $card->rank->value);
 
-        // if there is an ace, push a 1 so it can play low
-        if ($cardValues->contains(14)) {
-            $cardValues->unshift(1);
-        }
+    //     // if there is an ace, push a 1 so it can play low
+    //     if ($cardValues->contains(14)) {
+    //         $cardValues->unshift(1);
+    //     }
 
-        // taking last from first with a 5 slide will play highest straight
-        $straightValues = $cardValues->unique()->sort()->values()
-            ->sliding(5)
-            ->last(fn ($window) => $window->last() - $window->first() === 4);
+    //     // taking last from first with a 5 slide will play highest straight
+    //     $straightValues = $cardValues->unique()->sort()->values()
+    //         ->sliding(5)
+    //         ->last(fn ($window) => $window->last() - $window->first() === 4);
 
-        if ($straightValues === null) {
-            return collect();
-        }
+    //     if ($straightValues === null) {
+    //         return collect();
+    //     }
 
-        // map values back into cards
-        return $straightValues->map(fn (int $value) => $cards->first(
-            fn (Card $card) => $card->rank->value === ($value === 1 ? 14 : $value)
-        ))->values();
-    }
+    //     // map values back into cards
+    //     return $straightValues->map(fn (int $value) => $cards->first(
+    //         fn (Card $card) => $card->rank->value === ($value === 1 ? 14 : $value)
+    //     ))->values();
+    // }
 
-    /**
-     * Calculate kickers for hands that don't use five cards.
-     *
-     * @param  Collection<int, Card>  $cards
-     * @param  Collection<int, Card>  $groups  - the grouped cards used in the hand.
-     * @return Collection<int, Card>
-     */
-    private function kickers(Collection $cards, Collection $groups): Collection
-    {
-        $kickers = $cards->reject(fn (Card $card) => $groups->contains($card))
-            ->sortByDesc(fn (Card $card) => $card->rank->value)->values();
+    // /**
+    //  * Calculate kickers for hands that don't use five cards.
+    //  *
+    //  * @param  Collection<int, Card>  $cards
+    //  * @param  Collection<int, Card>  $groups  - the grouped cards used in the hand.
+    //  * @return Collection<int, Card>
+    //  */
+    // private function kickers(Collection $cards, Collection $groups): Collection
+    // {
+    //     $kickers = $cards->reject(fn (Card $card) => $groups->contains($card))
+    //         ->sortByDesc(fn (Card $card) => $card->rank->value)->values();
 
-        return $kickers->take(5 - $groups->count());
-    }
+    //     return $kickers->take(5 - $groups->count());
+    // }
 }
