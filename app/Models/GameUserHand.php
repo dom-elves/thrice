@@ -13,13 +13,13 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * @property int $game_user_id
  * @property int $hand_id
  * @property array<int, string> $bottom_cards
- * @property string $bottom_hand
+ * @property string $bottom_hand_rank
  * @property array<int, string> $middle_cards
- * @property string $middle_hand
+ * @property string $middle_hand_rank
  * @property array<int, string> $top_cards
- * @property string $top_hand
+ * @property string $top_hand_rank
  */
-#[Fillable(['game_user_id', 'hand_id', 'bottom_cards', 'bottom_hand', 'middle_cards', 'middle_hand', 'top_cards', 'top_hand'])]
+#[Fillable(['game_user_id', 'hand_id', 'bottom_cards', 'bottom_hand_rank', 'middle_cards', 'middle_hand_rank', 'top_cards', 'top_hand_rank'])]
 
 class GameUserHand extends Model
 {

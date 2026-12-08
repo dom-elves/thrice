@@ -16,11 +16,11 @@ return new class extends Migration
             $table->foreignId('game_user_id');
             $table->foreignId('hand_id');
             $table->json('bottom_cards');
-            $table->string('bottom_hand')->nullable();
+            $table->string('bottom_hand_rank')->nullable();
             $table->json('middle_cards');
-            $table->string('middle_hand')->nullable();
+            $table->string('middle_hand_rank')->nullable();
             $table->json('top_cards');
-            $table->string('top_hand')->nullable();
+            $table->string('top_hand_rank')->nullable();
             $table->timestamps();
         });
     }
