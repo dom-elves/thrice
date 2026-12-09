@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\DTOs\PlayerHand;
 use App\Enums\Hands;
 use App\Enums\Rank;
 use App\Enums\Suit;
@@ -168,7 +169,7 @@ class DeckService
      */
     public function calcHand($cards, $row): array
     {
- 
+
         /**
          * - build a deck
          * - create hand of card objects from shorthands in redis
@@ -328,35 +329,63 @@ class DeckService
 
     /**
      * Calculate winner.
+     * 
+     * - group the hands by rank & sortByDesc so highest rank is first
      */
     public function calcWinner($hands): Collection
     {
         $groups = $hands
-            ->sortByDesc(fn (array $hand) => $hand['hand_rank']->rank())
-            ->groupBy(fn (array $hand) => $hand['hand_rank']->rank())
-            ->map(fn ($group) => $group->values())
-            ->values();
-
-        if ($groups[0]->count() > 1) {
-      
-            $this->calcSplit($groups[0], $groups[0][0]['hand_rank']);
-        } else {
-            return $groups[0];
+            ->sortByDesc(fn (PlayerHand $hand) => $hand->rank)
+            ->groupBy(fn (PlayerHand $hand) => $hand->rank);
+        dd($groups);
+        if ($groups->first()->count() > 1) {
+            dd($groups);
+            $this->calcSplit($groups->first(), $groups[0][0]['hand_rank']);
         }
+        dd('winner', $groups->first());    
+        return $groups->first();
     }
 
     /**
      * Calculate tiebreaker
+     * 
+     * @param Collection<int, array> $hands
+     * @param Ranks $rank
      */
     private function calcSplit($hands, $rank)
     {
+        $test = $hands->map(function($hand) {
+            dd($hand);
+        });
+        dd($test);
         switch ($rank) {
             case Hands::RoyalFlush:
                 // no way to split
                 break;
 
             case Hands::StraightFlush || Hands::Flush || Hands::Straight || Hands::HighCard:
-                // card values
+                
+                // $contenders = $hands
+                //     ->keyBy('game_user_id')
+                //     ->map(fn (Collection $hand) => $hand['cards']
+                //         ->groupBy(fn (Card $card) => $card->rank->value)
+                //         ->map(fn (Collection $group, $value) => [
+                //             'count' => $group->count(),
+                //             'value' => (int) $value,
+                //         ])
+                //         ->sortBy([['count', 'desc'], ['value', 'desc']])
+                //         ->flatMap(fn (array $g) => array_fill(0, $g['count'], $g['value']))
+                //         ->values()
+                //         ->all()
+                //     );
+
+                // $top = $contenders->sortDesc()->first();
+                // dd($contenders);
+                // $winners = $contenders->filter(fn (array $key) => $key === $top)->keys();
+                
+                // dd($winners);
+
+
                 break;
 
             case Hands::Quads | Hands::TwoPair:

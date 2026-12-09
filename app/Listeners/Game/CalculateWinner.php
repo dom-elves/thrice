@@ -2,6 +2,7 @@
 
 namespace App\Listeners\Game;
 
+use App\DTOs\PlayerHand;
 use App\Events\Game\HandOver;
 use App\Models\GameUserHand;
 use App\Services\DeckService;
@@ -18,6 +19,9 @@ class CalculateWinner
 
     /**
      * Handle the event.
+     * - calculate the rank of each hand for a given row, add to an array
+     * - compare those values with calcWinner()
+     * - any potential splits are calced within calcWinner()
      */
     public function handle(HandOver $event): void
     {
@@ -25,7 +29,9 @@ class CalculateWinner
         $game = $event->hand->game;
 
         $deckService = new DeckService($game);
-        
+
+        $bottomHands = collect();
+        // look at DTOs
         foreach ($hands as $hand) {
             // bottom
             $bottomCards = collect(array_values((array) json_decode($hand->bottom_cards)));
@@ -36,37 +42,44 @@ class CalculateWinner
             ]);
 
             $bottomHand['game_user_id'] = $hand->gameUser->id;
+            $test = new PlayerHand(
+                gameUserId: $hand->game_user_id,
+                rank: $bottomHand['hand_rank']->rank(),
+                cards: $bottomHand['cards'],
+            );
 
-            $bottomHands[] = $bottomHand;
+            
+            $bottomHands->push($test);
 
-            // middle
-            $middleCards = collect(array_values((array) json_decode($hand->middle_cards)));
-            $middleHand = $deckService->calcHand($middleCards, 'middle');
+            // // middle
+            // $middleCards = collect(array_values((array) json_decode($hand->middle_cards)));
+            // $middleHand = $deckService->calcHand($middleCards, 'middle');
 
-            $hand->update([
-                'middle_hand_rank' => $middleHand['hand_rank']->rank(),
-            ]);
+            // $hand->update([
+            //     'middle_hand_rank' => $middleHand['hand_rank']->rank(),
+            // ]);
 
-            $middleHand['game_user_id'] = $hand->gameUser->id;
+            // $middleHand['game_user_id'] = $hand->gameUser->id;
 
-            $middleHands[] = $middleHand;
+            // $middleHands->push(collect($middleHand));
 
-            // top
-            $topCards = collect(array_values((array) json_decode($hand->top_cards)));
-            $topHand = $deckService->calcHand($topCards, 'top');
+            // // top
+            // $topCards = collect(array_values((array) json_decode($hand->top_cards)));
+            // $topHand = $deckService->calcHand($topCards, 'top');
 
-            $hand->update([
-                'top_hand_rank' => $topHand['hand_rank']->rank(),
-            ]);
+            // $hand->update([
+            //     'top_hand_rank' => $topHand['hand_rank']->rank(),
+            // ]);
 
-            $topHand['game_user_id'] = $hand->gameUser->id;
+            // $topHand['game_user_id'] = $hand->gameUser->id;
 
-            $topHands[] = $topHand;
+            // $topHands->push(collect($topHand));
         }
 
-        $bottomOrder = $deckService->calcWinner(collect($bottomHands));
-        $middleOrder = $deckService->calcWinner(collect($middleHands));
-        $topOrder = $deckService->calcWinner(collect($topHands));
+        $bottomOrder = $deckService->calcWinner($bottomHands);
+        dd($bottomOrder);
+        $middleOrder = $deckService->calcWinner($middleHands);
+        $topOrder = $deckService->calcWinner($topHands);
         
         dd($bottomOrder[0], $middleOrder[0], $topOrder[0]);
     }
