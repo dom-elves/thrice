@@ -3,7 +3,7 @@
 namespace App\Services;
 
 use App\DTOs\PlayerHand;
-use App\Enums\Hands;
+use App\Enums\HandRank;
 use App\Enums\Rank;
 use App\Enums\Suit;
 use App\Events\Game\DealBoard;
@@ -199,7 +199,7 @@ class DeckService
         // royal flush
         if ($flush && $straight->last()?->rank->value === Rank::Ace->value) {
             return $hand = [
-                'hand_rank' => Hands::RoyalFlush,
+                'hand_rank' => HandRank::RoyalFlush,
                 'cards' => $cards->take(-5),
             ];
         }
@@ -207,7 +207,7 @@ class DeckService
         // straight flush
         if ($flush && $straight->isNotEmpty()) {
             return $hand = [
-                'hand_rank' => Hands::StraightFlush,
+                'hand_rank' => HandRank::StraightFlush,
                 'cards' => $flush->take(-5),
             ];
         }
@@ -216,7 +216,7 @@ class DeckService
             $kicker = $this->kickers($cards, $groups[0]);
 
             return $hand = [
-                'hand_rank' => Hands::Quads,
+                'hand_rank' => HandRank::Quads,
                 'cards' => $groups[0]->merge($kicker),
             ];
         }
@@ -224,7 +224,7 @@ class DeckService
         // house
         if ($groups[0]->count() === 3 && $groups[1]->count() === 2) {
             return $hand = [
-                'hand_rank' => Hands::House,
+                'hand_rank' => HandRank::House,
                 'cards' => $groups[0]->merge($groups[1]),
             ];
         }
@@ -232,7 +232,7 @@ class DeckService
         // flush
         if ($flush) {
             return $hand = [
-                'hand_rank' => Hands::Flush,
+                'hand_rank' => HandRank::Flush,
                 'cards' => $flush->take(-5),
             ];
         }
@@ -240,7 +240,7 @@ class DeckService
         // straight
         if ($straight->isNotEmpty()) {
             return $hand = [
-                'hand_rank' => Hands::Straight,
+                'hand_rank' => HandRank::Straight,
                 'cards' => $straight->take(-5),
             ];
         }
@@ -250,7 +250,7 @@ class DeckService
             $kicker = $this->kickers($cards, $groups[0]);
 
             return $hand = [
-                'hand_rank' => Hands::Trips,
+                'hand_rank' => HandRank::Trips,
                 'cards' => $groups[0]->merge($kicker),
             ];
         }
@@ -260,7 +260,7 @@ class DeckService
             $kicker = $this->kickers($cards, $groups[0]->merge($groups[1]));
 
             return $hand = [
-                'hand_rank' => Hands::TwoPair,
+                'hand_rank' => HandRank::TwoPair,
                 'cards' => $groups[0]->merge($groups[1])->merge($kicker),
             ];
         }
@@ -270,14 +270,14 @@ class DeckService
             $kicker = $this->kickers($cards, $groups[0]);
 
             return $hand = [
-                'hand_rank' => Hands::Pair,
+                'hand_rank' => HandRank::Pair,
                 'cards' => $groups[0]->merge($kicker),
             ];
         }
 
         // high card
         return $hand = [
-            'hand_rank' => Hands::HighCard,
+            'hand_rank' => HandRank::HighCard,
             'cards' => $cards->take(-5),
         ];
     }
@@ -338,14 +338,14 @@ class DeckService
     public function calcWinner($hands): PlayerHand
     {
         $groups = $hands
-            ->sortByDesc(fn (PlayerHand $hand) => $hand->rank)
-            ->groupBy(fn (PlayerHand $hand) => $hand->rank);
-
+            ->sortByDesc(fn (PlayerHand $hand) => $hand->handRank)
+            ->groupBy(fn (PlayerHand $hand) => $hand->handRank);
+ 
         $winners = $groups->first();
 
         if ($winners->count() > 1) {
-            $splitWinner = $this->calcSplit($winners, $winners[0]->rank);
-            dd($splitWinner);
+            $splitWinner = $this->calcSplit($winners, $winners[0]->handRank);
+    
             if ($splitWinner !== null) {
                 return $splitWinner;
             }
@@ -358,16 +358,20 @@ class DeckService
      * Calculate tiebreaker
      *
      * @param  Collection<int, array>  $hands
-     * @param  int  $rank
+     * @param  HandRank  $handRank
      */
-    private function calcSplit($hands, $rank)
+    private function calcSplit($hands, $handRank)
     {
-        switch ($rank) {
-            case Hands::RoyalFlush:
+        
+        switch ($handRank) {
+            case HandRank::RoyalFlush:
                 // no way to split
                 break;
 
-            case Hands::StraightFlush || Hands::Flush || Hands::Straight || Hands::HighCard:
+            case HandRank::StraightFlush:
+            case HandRank::Flush:
+            case HandRank::Straight:
+            case HandRank::HighCard:
                 return $hands->sort(function ($left, $right) {
                     $leftCards = $left->cards->values();
                     $rightCards = $right->cards->values();
@@ -382,19 +386,34 @@ class DeckService
 
                     return 0;
                 });
-            case Hands::Quads | Hands::TwoPair:
+            case HandRank::Quads:
+                return $hands->sort(function ($left, $right) {
+                    $leftCards = $left->cards;
+                    $rightCards = $right->cards;
+                    
+                    if ($leftCards->first() == $rightCards->first()) {
+                        $comparison = $leftCards->last()->rank->value <=> $rightCards->last()->rank->value;
+                        
+                        if ($comparison !== 0) {
+                            return $comparison;
+                        }
+                    }
 
-                break;
-            case Hands::House:
+                    return 0;
+                });
+            case HandRank::House:
                 // bit tougher as i'm certain it groups by the trips naturally
                 // but will have to check the last pair as a kicker
                 break;
 
-            case Hands::Trips:
+            case HandRank::Trips:
                 // check two kickers
                 break;
+            
+            case HandRank::TwoPair:
 
-            case Hands::Pair:
+                break;
+            case HandRank::Pair:
                 // three kicker
                 break;
         }
