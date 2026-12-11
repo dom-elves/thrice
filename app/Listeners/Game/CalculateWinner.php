@@ -4,7 +4,6 @@ namespace App\Listeners\Game;
 
 use App\DTOs\PlayerHand;
 use App\Events\Game\HandOver;
-use App\Models\GameUserHand;
 use App\Services\DeckService;
 
 class CalculateWinner
@@ -31,7 +30,8 @@ class CalculateWinner
         $deckService = new DeckService($game);
 
         $bottomHands = collect();
-        // look at DTOs
+        $middleHands = collect();
+
         foreach ($hands as $hand) {
             // bottom
             $bottomCards = collect(array_values((array) json_decode($hand->bottom_cards)));
@@ -42,26 +42,32 @@ class CalculateWinner
             ]);
 
             $bottomHand['game_user_id'] = $hand->gameUser->id;
-            $test = new PlayerHand(
+
+            $playerBottomHand = new PlayerHand(
                 gameUserId: $hand->game_user_id,
-                rank: $bottomHand['hand_rank']->rank(),
+                handRank: $bottomHand['hand_rank'],
                 cards: $bottomHand['cards'],
             );
-
             
-            $bottomHands->push($test);
+            $bottomHands->push($playerBottomHand);
 
-            // // middle
-            // $middleCards = collect(array_values((array) json_decode($hand->middle_cards)));
-            // $middleHand = $deckService->calcHand($middleCards, 'middle');
+            // middle
+            $middleCards = collect(array_values((array) json_decode($hand->middle_cards)));
+            $middleHand = $deckService->calcHand($middleCards, 'middle');
 
-            // $hand->update([
-            //     'middle_hand_rank' => $middleHand['hand_rank']->rank(),
-            // ]);
+            $hand->update([
+                'middle_hand_rank' => $middleHand['hand_rank']->rank(),
+            ]);
 
-            // $middleHand['game_user_id'] = $hand->gameUser->id;
+            $middleHand['game_user_id'] = $hand->gameUser->id;
 
-            // $middleHands->push(collect($middleHand));
+            $playerMiddleHand = new PlayerHand(
+                gameUserId: $hand->game_user_id,
+                handRank: $middleHand['hand_rank'],
+                cards: $middleHand['cards'],
+            );
+
+            $middleHands->push($playerMiddleHand);
 
             // // top
             // $topCards = collect(array_values((array) json_decode($hand->top_cards)));
@@ -76,11 +82,12 @@ class CalculateWinner
             // $topHands->push(collect($topHand));
         }
 
-        $bottomOrder = $deckService->calcWinner($bottomHands);
-        dd($bottomOrder);
-        $middleOrder = $deckService->calcWinner($middleHands);
+        $bottomWinner = $deckService->calcWinner($bottomHands);
+        // dd($bottomWinner);
+        $middleWinner = $deckService->calcWinner($middleHands);
+        dd('m', $middleWinner);
         $topOrder = $deckService->calcWinner($topHands);
-        
+
         dd($bottomOrder[0], $middleOrder[0], $topOrder[0]);
     }
 }

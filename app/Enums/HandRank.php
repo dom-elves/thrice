@@ -2,7 +2,7 @@
 
 namespace App\Enums;
 
-enum Hands: string
+enum HandRank: string
 {
     case HighCard = 'High Card';
     case Pair = 'Pair';
