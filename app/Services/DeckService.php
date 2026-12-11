@@ -125,7 +125,7 @@ class DeckService
     {
         Redis::hmset("game_user:{$gameUser->id}",
             array_merge($cards, ['hand_locked' => true]
-        ));
+            ));
 
         $seats = Redis::hgetall("game_seats:{$gameUser->game->code}");
         $pipe = Redis::pipeline();
@@ -329,69 +329,62 @@ class DeckService
 
     /**
      * Calculate winner.
-     * 
+     *
      * - group the hands by rank & sortByDesc so highest rank is first
+     * - the top group is hands with the same rank
+     * - so if there's only 1, return that as a DTO (the winning hand)
+     * - otherwise, compare the kickers within the hands
      */
-    public function calcWinner($hands): Collection
+    public function calcWinner($hands): PlayerHand
     {
         $groups = $hands
             ->sortByDesc(fn (PlayerHand $hand) => $hand->rank)
             ->groupBy(fn (PlayerHand $hand) => $hand->rank);
-        dd($groups);
-        if ($groups->first()->count() > 1) {
-            dd($groups);
-            $this->calcSplit($groups->first(), $groups[0][0]['hand_rank']);
+
+        $winners = $groups->first();
+
+        if ($winners->count() > 1) {
+            $splitWinner = $this->calcSplit($winners, $winners[0]->rank);
+            dd($splitWinner);
+            if ($splitWinner !== null) {
+                return $splitWinner;
+            }
         }
-        dd('winner', $groups->first());    
-        return $groups->first();
+
+        return $winners->first();
     }
 
     /**
      * Calculate tiebreaker
-     * 
-     * @param Collection<int, array> $hands
-     * @param Ranks $rank
+     *
+     * @param  Collection<int, array>  $hands
+     * @param  int  $rank
      */
     private function calcSplit($hands, $rank)
     {
-        $test = $hands->map(function($hand) {
-            dd($hand);
-        });
-        dd($test);
         switch ($rank) {
             case Hands::RoyalFlush:
                 // no way to split
                 break;
 
             case Hands::StraightFlush || Hands::Flush || Hands::Straight || Hands::HighCard:
-                
-                // $contenders = $hands
-                //     ->keyBy('game_user_id')
-                //     ->map(fn (Collection $hand) => $hand['cards']
-                //         ->groupBy(fn (Card $card) => $card->rank->value)
-                //         ->map(fn (Collection $group, $value) => [
-                //             'count' => $group->count(),
-                //             'value' => (int) $value,
-                //         ])
-                //         ->sortBy([['count', 'desc'], ['value', 'desc']])
-                //         ->flatMap(fn (array $g) => array_fill(0, $g['count'], $g['value']))
-                //         ->values()
-                //         ->all()
-                //     );
+                return $hands->sort(function ($left, $right) {
+                    $leftCards = $left->cards->values();
+                    $rightCards = $right->cards->values();
 
-                // $top = $contenders->sortDesc()->first();
-                // dd($contenders);
-                // $winners = $contenders->filter(fn (array $key) => $key === $top)->keys();
-                
-                // dd($winners);
+                    for ($i = min($leftCards->count(), $rightCards->count()) - 1; $i >= 0; $i--) {
+                        $comparison = $rightCards[$i]->rank->value <=> $leftCards[$i]->rank->value;
+   
+                        if ($comparison !== 0) {
+                            return $comparison;
+                        }
+                    }
 
-
-                break;
-
+                    return 0;
+                });
             case Hands::Quads | Hands::TwoPair:
-                // can only check 1 kicker
-                break;
 
+                break;
             case Hands::House:
                 // bit tougher as i'm certain it groups by the trips naturally
                 // but will have to check the last pair as a kicker
@@ -400,7 +393,7 @@ class DeckService
             case Hands::Trips:
                 // check two kickers
                 break;
-            
+
             case Hands::Pair:
                 // three kicker
                 break;
