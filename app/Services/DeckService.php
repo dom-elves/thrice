@@ -401,54 +401,60 @@ class DeckService
                     return $comparison;
                 });
             case HandRank::Trips:
-                $leftCards = $left->cards;
-                $rightCards = $right->cards;
+                return $hands->sort(function ($left, $right) { 
+                    $leftCards = $left->cards;
+                    $rightCards = $right->cards;
 
-                $comparison = $leftCards->first()->rank->value <=> $rightCards->first()->rank->value;
-
-                if ($comparison === 0) {
-                    $comparison = $leftCards[3]->rank->value <=> $rightCards[3]->rank->value;
-
-                    if ($comparison === 0) {
-                        $comparison = $leftCards->last()->rank->value <=> $rightCards->last()->rank->value;
-                    }
-                }
-
-                return $comparison;
-            case HandRank::TwoPair:
-                $leftCards = $left->cards;
-                $rightCards = $right->cards;
-                
-                $comparison = $leftCards->first()->rank->value <=> $rightCards->first()->rank->value;
-
-                if ($comparison === 0) {
-                    $comparison = $leftCards[2]->rank->value <=> $rightCards[2]->rank->value;
-
-                    if ($comparison === 0) {
-                        $comparison = $leftCards->last()->rank->value <=> $rightCards->last()->rank->value;
-                    }
-                }
-
-                return $comparison;
-            case HandRank::Pair:
-                $leftCards = $left->cards;
-                $rightCards = $right->cards;
-                
-                $comparison = $leftCards->first()->rank->value <=> $rightCards->first()->rank->value;
-
-                if ($comparison === 0) {
-                    $comparison = $leftCards[2]->rank->value <=> $rightCards[2]->rank->value;
+                    $comparison = $leftCards->first()->rank->value <=> $rightCards->first()->rank->value;
 
                     if ($comparison === 0) {
                         $comparison = $leftCards[3]->rank->value <=> $rightCards[3]->rank->value;
 
                         if ($comparison === 0) {
-                            $comparison = $leftCards[4]->rank->value <=> $rightCards[4]->rank->value;
+                            $comparison = $leftCards->last()->rank->value <=> $rightCards->last()->rank->value;
                         }
                     }
-                }
 
-                return $comparison;
+                    return $comparison;
+                });
+            case HandRank::TwoPair:
+                return $hands->sort(function ($left, $right) { 
+                    $leftCards = $left->cards;
+                    $rightCards = $right->cards;
+
+                    $comparison = $leftCards->first()->rank->value <=> $rightCards->first()->rank->value;
+
+                    if ($comparison === 0) {
+                        $comparison = $leftCards[2]->rank->value <=> $rightCards[2]->rank->value;
+
+                        if ($comparison === 0) {
+                            $comparison = $leftCards->last()->rank->value <=> $rightCards->last()->rank->value;
+                        }
+                    }
+
+                    return $comparison;
+                });
+            case HandRank::Pair:
+                return $hands->sort(function ($left, $right) { 
+                    $leftCards = $left->cards;
+                    $rightCards = $right->cards;
+
+                    $comparison = $leftCards->first()->rank->value <=> $rightCards->first()->rank->value;
+
+                    if ($comparison === 0) {
+                        $comparison = $leftCards[2]->rank->value <=> $rightCards[2]->rank->value;
+
+                        if ($comparison === 0) {
+                            $comparison = $leftCards[3]->rank->value <=> $rightCards[3]->rank->value;
+
+                            if ($comparison === 0) {
+                                $comparison = $leftCards[4]->rank->value <=> $rightCards[4]->rank->value;
+                            }
+                        }
+                    }
+
+                    return $comparison;
+                });
         }
     }
 }
