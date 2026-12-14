@@ -347,7 +347,7 @@ class DeckService
         if ($winners->count() > 1) {
             $splitWinner = $this->calcSplit($winners, $winners[0]->handRank);
 
-            if ($splitWinner !== null) {
+            if ($splitWinner != null) {
                 return $splitWinner[0];
             }
         }
@@ -358,12 +358,12 @@ class DeckService
     /**
      * Calculate tiebreaker
      *
-     * @param  Collection<int, array>  $hands
+     * @param  Collection<int, PlayerHand>  $hands
      * @param  HandRank  $handRank
+     * @return Collection<int, PlayerHand>
      */
     private function calcSplit($hands, $handRank): Collection
     {
-
         switch ($handRank) {
             // royal flush is the only hand that can properly be split without having to check kickers
             case HandRank::RoyalFlush:
