@@ -374,7 +374,7 @@ class DeckService
             case HandRank::Flush:
             case HandRank::Straight:
             case HandRank::HighCard:
-                return $hands->sort(function ($left, $right) {
+                return $hands->sort(function (PlayerHand $left, PlayerHand $right) {
                     $leftCards = $left->cards->values();
                     $rightCards = $right->cards->values();
 
@@ -395,10 +395,10 @@ class DeckService
                 // same logic, but technically a different comparison
             case HandRank::Quads:
             case HandRank::House:
-                $hands->sort(function ($left, $right) {
+                $hands->sort(function (PlayerHand $left, PlayerHand $right) {
                     $leftCards = $left->cards;
                     $rightCards = $right->cards;
-
+                    // dd($leftCards->first()->rank->value, $rightCards->first()->rank->value);
                     $comparison = $leftCards->first()->rank->value <=> $rightCards->first()->rank->value;
 
                     if ($comparison === 0) {
@@ -410,7 +410,7 @@ class DeckService
                 // same principle as quads
                 // but as non-pairs will be in desc order, check $i[3] before 4
             case HandRank::Trips:
-                return $hands->sort(function ($left, $right) {
+                return $hands->sort(function (PlayerHand $left, PlayerHand $right) {
                     $leftCards = $left->cards;
                     $rightCards = $right->cards;
 
@@ -428,7 +428,7 @@ class DeckService
                 });
                 // similar to house, just the 2nd grouping will be at a different index
             case HandRank::TwoPair:
-                return $hands->sort(function ($left, $right) {
+                return $hands->sort(function (PlayerHand $left, PlayerHand $right) {
                     $leftCards = $left->cards;
                     $rightCards = $right->cards;
 
@@ -448,7 +448,7 @@ class DeckService
                 // start checking indexes as they are desc
                 // so a hand of [7, 7, K, 10, 2], will check the pair, then the King
             case HandRank::Pair:
-                return $hands->sort(function ($left, $right) {
+                return $hands->sort(function (PlayerHand $left, PlayerHand $right) {
                     $leftCards = $left->cards;
                     $rightCards = $right->cards;
 
