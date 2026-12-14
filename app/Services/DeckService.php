@@ -356,7 +356,7 @@ class DeckService
     }
 
     /**
-     * Calculate tiebreaker
+     * Calculate tiebreaker.
      *
      * @param  Collection<int, PlayerHand>  $hands
      * @param  HandRank  $handRank
