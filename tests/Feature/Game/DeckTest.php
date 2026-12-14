@@ -6,7 +6,6 @@ use App\Events\GameUser\HandDealt;
 use App\Jobs\StoreHand;
 use App\Models\Game;
 use App\Models\GameUser;
-use App\Models\GameUserHand;
 use App\Models\Hand;
 use App\Models\User;
 use Illuminate\Support\Facades\Event;
@@ -73,7 +72,7 @@ test('starting a game stores the hands of seated players', function () {
     Hand::factory()->create([
         'game_id' => $game->id,
     ]);
-    
+
     $gameUsers = $this->users->map(fn ($user) => GameUser::factory()->create([
         'user_id' => $user->id,
         'game_id' => $game->id,
@@ -87,7 +86,7 @@ test('starting a game stores the hands of seated players', function () {
     }
 
     event(new Deal($game));
-    
+
     Queue::assertPushed(StoreHand::class, $gameUsers->count());
 });
 /**
