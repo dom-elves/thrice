@@ -163,13 +163,12 @@ class DeckService
     /**
      * Calculate a player's hand, for a given row.
      *
-     * @param  Collection<int, Card>  $cards
+     * @param  Collection<int, string>  $cards
      * @param  string  $row,
      * @return array<string, mixed> $hand
      */
     public function calcHand($cards, $row): array
     {
-
         /**
          * - build a deck
          * - create hand of card objects from shorthands in redis
@@ -334,6 +333,8 @@ class DeckService
      * - the top group is hands with the same rank
      * - so if there's only 1, return that as a DTO (the winning hand)
      * - otherwise, compare the kickers within the hands
+     *
+     * @param  Collection <int, PlayerHand>  $hands
      */
     public function calcWinner($hands): PlayerHand
     {
@@ -342,7 +343,7 @@ class DeckService
             ->groupBy(fn (PlayerHand $hand) => $hand->handRank);
 
         $winners = $groups->first();
-        
+
         if ($winners->count() > 1) {
             $splitWinner = $this->calcSplit($winners, $winners[0]->handRank);
 
@@ -360,15 +361,15 @@ class DeckService
      * @param  Collection<int, array>  $hands
      * @param  HandRank  $handRank
      */
-    private function calcSplit($hands, $handRank)
+    private function calcSplit($hands, $handRank): Collection
     {
 
         switch ($handRank) {
             // royal flush is the only hand that can properly be split without having to check kickers
             case HandRank::RoyalFlush:
                 return $hands;
-            // kickers for these must be checked as hands are returned in ascending order
-            // e.g. a king high flush, check the king first
+                // kickers for these must be checked as hands are returned in ascending order
+                // e.g. a king high flush, check the king first
             case HandRank::StraightFlush:
             case HandRank::Flush:
             case HandRank::Straight:
@@ -387,11 +388,11 @@ class DeckService
 
                     return 0;
                 });
-            // as quads and house are grouped
-            // check the value of the first group (a quad or trip)
-            // then for quads the second group is just 1 kicker
-            // and for house, it's the pair
-            // same logic, but technically a different comparison
+                // as quads and house are grouped
+                // check the value of the first group (a quad or trip)
+                // then for quads the second group is just 1 kicker
+                // and for house, it's the pair
+                // same logic, but technically a different comparison
             case HandRank::Quads:
             case HandRank::House:
                 $hands->sort(function ($left, $right) {
@@ -406,8 +407,8 @@ class DeckService
 
                     return $comparison;
                 });
-            // same principle as quads
-            // but as non-pairs will be in desc order, check $i[3] before 4
+                // same principle as quads
+                // but as non-pairs will be in desc order, check $i[3] before 4
             case HandRank::Trips:
                 return $hands->sort(function ($left, $right) {
                     $leftCards = $left->cards;
@@ -425,7 +426,7 @@ class DeckService
 
                     return $comparison;
                 });
-            // similar to house, just the 2nd grouping will be at a different index
+                // similar to house, just the 2nd grouping will be at a different index
             case HandRank::TwoPair:
                 return $hands->sort(function ($left, $right) {
                     $leftCards = $left->cards;
@@ -443,9 +444,9 @@ class DeckService
 
                     return $comparison;
                 });
-            // so again, if the pair is the same
-            // start checking indexes as they are desc
-            // so a hand of [7, 7, K, 10, 2], will check the pair, then the King
+                // so again, if the pair is the same
+                // start checking indexes as they are desc
+                // so a hand of [7, 7, K, 10, 2], will check the pair, then the King
             case HandRank::Pair:
                 return $hands->sort(function ($left, $right) {
                     $leftCards = $left->cards;
