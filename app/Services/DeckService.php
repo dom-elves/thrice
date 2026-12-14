@@ -387,30 +387,18 @@ class DeckService
                     return 0;
                 });
             case HandRank::Quads:
-                return $hands->sort(function ($left, $right) {
-                    $leftCards = $left->cards;
-                    $rightCards = $right->cards;
-                    
-                    $comparison = $leftCards->last()->rank->value <=> $rightCards->last()->rank->value;
-                    
-                    if ($comparison !== 0) {
-                        return $comparison;
-                    }
-
-                    return 0;
-                });
             case HandRank::House:
                 return $hands->sort(function ($left, $right) {
                     $leftCards = $left->cards;
                     $rightCards = $right->cards;
+                    
+                    $comparison = $leftCards->first()->rank->value <=> $rightCards->first()->rank->value;
 
-                    $comparison = $leftCards->last()->rank->value <=> $rightCards->last()->rank->value;
-                        
-                    if ($comparison !== 0) {
-                        return $comparison;
+                    if ($comparison === 0) {
+                        $comparison = $leftCards->last()->rank->value <=> $rightCards->last()->rank->value;
                     }
-                
-                    return 0;
+                    
+                    return $comparison;
                 });
             case HandRank::Trips:
                 // check two kickers
