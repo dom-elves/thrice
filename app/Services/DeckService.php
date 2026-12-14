@@ -364,10 +364,11 @@ class DeckService
     {
 
         switch ($handRank) {
+            // royal flush is the only hand that can properly be split without having to check kickers
             case HandRank::RoyalFlush:
-                // no way to split
-                break;
-
+                return $hands;
+            // kickers for these must be checked as hands are returned in ascending order
+            // e.g. a king high flush, check the king first
             case HandRank::StraightFlush:
             case HandRank::Flush:
             case HandRank::Straight:
@@ -386,6 +387,11 @@ class DeckService
 
                     return 0;
                 });
+            // as quads and house are grouped
+            // check the value of the first group (a quad or trip)
+            // then for quads the second group is just 1 kicker
+            // and for house, it's the pair
+            // same logic, but technically a different comparison
             case HandRank::Quads:
             case HandRank::House:
                 $hands->sort(function ($left, $right) {
@@ -400,6 +406,8 @@ class DeckService
 
                     return $comparison;
                 });
+            // same principle as quads
+            // but as non-pairs will be in desc order, check $i[3] before 4
             case HandRank::Trips:
                 return $hands->sort(function ($left, $right) {
                     $leftCards = $left->cards;
@@ -417,6 +425,7 @@ class DeckService
 
                     return $comparison;
                 });
+            // similar to house, just the 2nd grouping will be at a different index
             case HandRank::TwoPair:
                 return $hands->sort(function ($left, $right) {
                     $leftCards = $left->cards;
@@ -434,6 +443,9 @@ class DeckService
 
                     return $comparison;
                 });
+            // so again, if the pair is the same
+            // start checking indexes as they are desc
+            // so a hand of [7, 7, K, 10, 2], will check the pair, then the King
             case HandRank::Pair:
                 return $hands->sort(function ($left, $right) {
                     $leftCards = $left->cards;

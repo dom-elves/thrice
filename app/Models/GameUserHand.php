@@ -47,7 +47,7 @@ class GameUserHand extends Model
     }
 
     /**
-     * Cast game user bottom cards to array, as they're stored as json.
+     * Cast game user hand cards to array, as they're stored as json.
      */
     protected function casts(): array
     {

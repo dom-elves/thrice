@@ -21,6 +21,7 @@ class CalculateWinner
      * - calculate the rank of each hand for a given row, add to an array
      * - compare those values with calcWinner()
      * - any potential splits are calced within calcWinner()
+     * - notify user
      */
     public function handle(HandOver $event): void
     {
@@ -89,12 +90,10 @@ class CalculateWinner
             $topHands->push($playerTopHand);
         }
 
-        $bottomWinner = $deckService->calcWinner($bottomHands);
+        $deckService->calcWinner($bottomHands);
+        $deckService->calcWinner($middleHands);
+        $deckService->calcWinner($topHands);
 
-        $middleWinner = $deckService->calcWinner($middleHands);
-
-        $topWinner = $deckService->calcWinner($topHands);
-
-        dd($bottomWinner, $middleWinner, $topWinner);
+        // todo: notify
     }
 }
