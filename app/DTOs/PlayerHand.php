@@ -7,6 +7,7 @@ use Illuminate\Support\Collection;
 
 readonly class PlayerHand
 {
+    /** @param Collection<int, object> $cards */
     public function __construct(
         public int $gameUserId,
         public HandRank $handRank,      // enum: what kind of hand
