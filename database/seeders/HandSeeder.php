@@ -122,8 +122,8 @@ class HandSeeder extends Seeder
             ]);
         }
 
-        $user_0_cards = ['Ah', '5h', '2d', '4d', '6d', '8d'];
-        $user_1_cards = ['Ah', '2h', '2d', '4d', '6d', '8d'];
+        $user_0_cards = ['Ah', '7d', '2d', '4d', '6d', '8d'];
+        $user_1_cards = ['10c', '10s', '2d', '4d', '6d', '8d'];
         // default is ['2c', '4c', '6c', '8c', '10c', 'Jc'],
 
         GameUserHand::factory()->create([
@@ -164,7 +164,7 @@ class HandSeeder extends Seeder
             [
                 'game' => $game,
                 'row' => 'bottom',
-                'cards' => ['As', 'Ac', 'Ad', '2d', '3d'], // change me
+                'cards' => ['Ad', 'Qh', '10h', '2d', '3d'], // change me
             ]);
 
         $this->call(RowSeeder::class, false,

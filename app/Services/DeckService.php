@@ -340,12 +340,12 @@ class DeckService
         $groups = $hands
             ->sortByDesc(fn (PlayerHand $hand) => $hand->handRank)
             ->groupBy(fn (PlayerHand $hand) => $hand->handRank);
- 
+
         $winners = $groups->first();
 
         if ($winners->count() > 1) {
             $splitWinner = $this->calcSplit($winners, $winners[0]->handRank);
-    
+
             if ($splitWinner !== null) {
                 return $splitWinner;
             }
@@ -362,7 +362,7 @@ class DeckService
      */
     private function calcSplit($hands, $handRank)
     {
-        
+
         switch ($handRank) {
             case HandRank::RoyalFlush:
                 // no way to split
@@ -378,7 +378,7 @@ class DeckService
 
                     for ($i = min($leftCards->count(), $rightCards->count()) - 1; $i >= 0; $i--) {
                         $comparison = $rightCards[$i]->rank->value <=> $leftCards[$i]->rank->value;
-   
+
                         if ($comparison !== 0) {
                             return $comparison;
                         }
@@ -397,7 +397,7 @@ class DeckService
                     if ($comparison === 0) {
                         $comparison = $leftCards->last()->rank->value <=> $rightCards->last()->rank->value;
                     }
-                    
+
                     return $comparison;
                 });
             case HandRank::Trips:
@@ -413,9 +413,12 @@ class DeckService
                         $comparison = $leftCards->last()->rank->value <=> $rightCards->last()->rank->value;
                     }
                 }
-                
+
                 return $comparison;
             case HandRank::TwoPair:
+                $leftCards = $left->cards;
+                $rightCards = $right->cards;
+                
                 $comparison = $leftCards->first()->rank->value <=> $rightCards->first()->rank->value;
 
                 if ($comparison === 0) {
@@ -428,6 +431,9 @@ class DeckService
 
                 return $comparison;
             case HandRank::Pair:
+                $leftCards = $left->cards;
+                $rightCards = $right->cards;
+                
                 $comparison = $leftCards->first()->rank->value <=> $rightCards->first()->rank->value;
 
                 if ($comparison === 0) {

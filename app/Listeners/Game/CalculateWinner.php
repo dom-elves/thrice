@@ -48,7 +48,7 @@ class CalculateWinner
                 handRank: $bottomHand['hand_rank'],
                 cards: $bottomHand['cards'],
             );
-            
+
             $bottomHands->push($playerBottomHand);
 
             // middle
