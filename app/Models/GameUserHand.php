@@ -45,4 +45,16 @@ class GameUserHand extends Model
     {
         return $this->belongsTo(Hand::class);
     }
+
+    /**
+     * Cast game user bottom cards to array, as they're stored as json.
+     */
+    protected function casts(): array
+    {
+        return [
+            'bottom_cards' => 'array',
+            'middle_cards' => 'array',
+            'top_cards' => 'array',
+        ];
+    }
 }

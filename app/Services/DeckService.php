@@ -342,12 +342,12 @@ class DeckService
             ->groupBy(fn (PlayerHand $hand) => $hand->handRank);
 
         $winners = $groups->first();
-
+        
         if ($winners->count() > 1) {
             $splitWinner = $this->calcSplit($winners, $winners[0]->handRank);
 
             if ($splitWinner !== null) {
-                return $splitWinner;
+                return $splitWinner[0];
             }
         }
 
@@ -388,7 +388,7 @@ class DeckService
                 });
             case HandRank::Quads:
             case HandRank::House:
-                return $hands->sort(function ($left, $right) {
+                $hands->sort(function ($left, $right) {
                     $leftCards = $left->cards;
                     $rightCards = $right->cards;
 
@@ -401,7 +401,7 @@ class DeckService
                     return $comparison;
                 });
             case HandRank::Trips:
-                return $hands->sort(function ($left, $right) { 
+                return $hands->sort(function ($left, $right) {
                     $leftCards = $left->cards;
                     $rightCards = $right->cards;
 
@@ -418,7 +418,7 @@ class DeckService
                     return $comparison;
                 });
             case HandRank::TwoPair:
-                return $hands->sort(function ($left, $right) { 
+                return $hands->sort(function ($left, $right) {
                     $leftCards = $left->cards;
                     $rightCards = $right->cards;
 
@@ -435,7 +435,7 @@ class DeckService
                     return $comparison;
                 });
             case HandRank::Pair:
-                return $hands->sort(function ($left, $right) { 
+                return $hands->sort(function ($left, $right) {
                     $leftCards = $left->cards;
                     $rightCards = $right->cards;
 
