@@ -64,25 +64,25 @@ class DeckService
                 'cards' => $deck->splice(0, 6)->values(),
             ]);
 
-        // $currentHand = GameHand::latest()->first();
+        $currentHand = Hand::latest()->first();
 
         // adding cards to each game user hash
         foreach ($seats as $seat) {
             $gameUserId = $seat['gameUserId'];
-            $cards = $seat['cards'];
 
-            Redis::hmset("game_user:{$gameUserId}", [
-                'bottom_card_1' => $cards[0]->shorthand,
-                'bottom_card_2' => $cards[1]->shorthand,
-                'middle_card_1' => $cards[2]->shorthand,
-                'middle_card_2' => $cards[3]->shorthand,
-                'top_card_1' => $cards[4]->shorthand,
-                'top_card_2' => $cards[5]->shorthand,
-            ]);
+            $cards = [
+                'bottom_card_1' => $seat['cards'][0]->shorthand,
+                'bottom_card_2' => $seat['cards'][1]->shorthand,
+                'middle_card_1' => $seat['cards'][2]->shorthand,
+                'middle_card_2' => $seat['cards'][3]->shorthand,
+                'top_card_1' => $seat['cards'][4]->shorthand,
+                'top_card_2' => $seat['cards'][5]->shorthand,
+            ];
+            Redis::hmset("game_user:{$gameUserId}", $cards);
 
-            // StoreHand::dispatch($cards, $gameUserId, $currentHand->id);
+            StoreHand::dispatch($cards, $gameUserId, $currentHand->id);
 
-            event(new HandDealt($gameUserId, $cards->pluck('shorthand')->toArray()));
+            event(new HandDealt($gameUserId, $cards));
         }
 
         $board = [];
@@ -141,23 +141,6 @@ class DeckService
         if (array_filter($occupiedSeats, fn ($s) => $s === '1')) {
             event(new HandOver($hand));
         }
-
-        // $currentHand = Hand::latest()->first();
-
-        // foreach ($this->rows as $row) {
-        //     $handData['hand_id'] = $currentHand->id;
-        //     $handData['game_user_id'] = $gameUserId;
-
-        //     $pairs[$row] = [
-        //         $cards["{$row}_card_1"],
-        //         $cards["{$row}_card_2"],
-        //     ];
-
-        //     // todo: maybe better to calc winner all at once?
-        //     $handData[$row] = $this->calcHand(collect($pairs[$row]), $row);
-        // }
-
-        // StoreHand::dispatch($cards, $gameUserId, $currentHand->id);
     }
 
     /**
