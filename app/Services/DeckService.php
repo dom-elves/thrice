@@ -391,21 +391,27 @@ class DeckService
                     $leftCards = $left->cards;
                     $rightCards = $right->cards;
                     
-                    if ($leftCards->first() == $rightCards->first()) {
-                        $comparison = $leftCards->last()->rank->value <=> $rightCards->last()->rank->value;
-                        
-                        if ($comparison !== 0) {
-                            return $comparison;
-                        }
+                    $comparison = $leftCards->last()->rank->value <=> $rightCards->last()->rank->value;
+                    
+                    if ($comparison !== 0) {
+                        return $comparison;
                     }
 
                     return 0;
                 });
             case HandRank::House:
-                // bit tougher as i'm certain it groups by the trips naturally
-                // but will have to check the last pair as a kicker
-                break;
+                return $hands->sort(function ($left, $right) {
+                    $leftCards = $left->cards;
+                    $rightCards = $right->cards;
 
+                    $comparison = $leftCards->last()->rank->value <=> $rightCards->last()->rank->value;
+                        
+                    if ($comparison !== 0) {
+                        return $comparison;
+                    }
+                
+                    return 0;
+                });
             case HandRank::Trips:
                 // check two kickers
                 break;
