@@ -2,13 +2,17 @@
 
 namespace App\Services;
 
-use App\Enums\Hands;
+use App\DTOs\PlayerHand;
+use App\Enums\HandRank;
 use App\Enums\Rank;
 use App\Enums\Suit;
 use App\Events\Game\DealBoard;
-use App\Events\GameUser\Hand;
+use App\Events\Game\HandOver;
+use App\Events\GameUser\HandDealt;
 use App\Jobs\StoreHand;
 use App\Models\Game;
+use App\Models\GameUser;
+use App\Models\Hand;
 use App\ValueObjects\Card;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Redis;
@@ -60,21 +64,26 @@ class DeckService
                 'cards' => $deck->splice(0, 6)->values(),
             ]);
 
+        $currentHand = Hand::latest()->first();
+
         // adding cards to each game user hash
         foreach ($seats as $seat) {
             $gameUserId = $seat['gameUserId'];
-            $cards = $seat['cards'];
 
-            Redis::hmset("game_user:{$gameUserId}", [
-                'bottom_card_1' => $cards[0]->shorthand,
-                'bottom_card_2' => $cards[1]->shorthand,
-                'middle_card_1' => $cards[2]->shorthand,
-                'middle_card_2' => $cards[3]->shorthand,
-                'top_card_1' => $cards[4]->shorthand,
-                'top_card_2' => $cards[5]->shorthand,
-            ]);
+            $cards = [
+                'bottom_card_1' => $seat['cards'][0]->shorthand,
+                'bottom_card_2' => $seat['cards'][1]->shorthand,
+                'middle_card_1' => $seat['cards'][2]->shorthand,
+                'middle_card_2' => $seat['cards'][3]->shorthand,
+                'top_card_1' => $seat['cards'][4]->shorthand,
+                'top_card_2' => $seat['cards'][5]->shorthand,
+            ];
+            Redis::hmset("game_user:{$gameUserId}", $cards);
 
-            event(new Hand($gameUserId, $cards->pluck('shorthand')->toArray()));
+            // todo: maybe remove this, and fetch hands from redis on index method
+            StoreHand::dispatch($cards, $gameUserId, $currentHand->id);
+
+            event(new HandDealt($gameUserId, $cards));
         }
 
         $board = [];
@@ -99,35 +108,52 @@ class DeckService
     /**
      * Locks the player's hand in the order they've set.
      *
+     * Uses game seat ids to check other user's hand_locked status.
+     * - grab seats & relative game user ids
+     * - start a pipe
+     * - get the hand_locked value of each id
+     * - execute to see if they are locked or not
+     * - locked returns a '1', not locked returns a '0', use strict comparison to filter,
+     * - as an empty seat returns false.
+     * - finally, filter out false (empty) seats and see if everyone is locked
+     * - calc winner if so
+     *
      * @param  array<string>  $cards,
-     * @param  string  $gameUserId,
+     * @param  GameUser  $gameUser,
+     * @param  Hand  $hand,
      */
-    public function lockHand($cards, $gameUserId): void
+    public function lockHand($cards, $gameUser, $hand): void
     {
-        Redis::hmset("game_user:{$gameUserId}",
+        Redis::hmset("game_user:{$gameUser->id}",
             array_merge($cards, ['hand_locked' => true]
             ));
 
-        foreach ($this->rows as $row) {
-            $pairs[$row] = [
-                $cards["{$row}_card_1"],
-                $cards["{$row}_card_2"],
-            ];
+        $seats = Redis::hgetall("game_seats:{$gameUser->game->code}");
+        $pipe = Redis::pipeline();
 
-            $hand = $this->calcHand(collect($pairs[$row]), $row);
+        foreach ($seats as $seat => $guid) {
+            $pipe->hGet("game_user:{$guid}", 'hand_locked');
+        }
 
-            StoreHand::dispatch($hand, $row);
+        $results = $pipe->exec();
+
+        // todo: update mysql record
+
+        $occupiedSeats = array_filter($results, fn ($r) => $r !== false);
+
+        if (array_filter($occupiedSeats, fn ($s) => $s === '1')) {
+            event(new HandOver($hand));
         }
     }
 
     /**
      * Calculate a player's hand, for a given row.
      *
-     * @param  Collection<int, Card>  $cards
+     * @param  Collection<int, string>  $cards
      * @param  string  $row,
      * @return array<string, mixed> $hand
      */
-    private function calcHand($cards, $row): array
+    public function calcHand($cards, $row): array
     {
         /**
          * - build a deck
@@ -156,9 +182,9 @@ class DeckService
             ->sortByDesc(fn ($group) => $group->count())->values();
 
         // royal flush
-        if ($flush && $straight->last() === Rank::Ace->value) {
+        if ($flush && $straight->last()?->rank->value === Rank::Ace->value) {
             return $hand = [
-                'hand_rank' => Hands::RoyalFlush,
+                'hand_rank' => HandRank::RoyalFlush,
                 'cards' => $cards->take(-5),
             ];
         }
@@ -166,8 +192,8 @@ class DeckService
         // straight flush
         if ($flush && $straight->isNotEmpty()) {
             return $hand = [
-                'hand_rank' => Hands::StraightFlush,
-                'cards' => $straight->take(-5),
+                'hand_rank' => HandRank::StraightFlush,
+                'cards' => $flush->take(-5),
             ];
         }
         // quads
@@ -175,7 +201,7 @@ class DeckService
             $kicker = $this->kickers($cards, $groups[0]);
 
             return $hand = [
-                'hand_rank' => Hands::Quads,
+                'hand_rank' => HandRank::Quads,
                 'cards' => $groups[0]->merge($kicker),
             ];
         }
@@ -183,7 +209,7 @@ class DeckService
         // house
         if ($groups[0]->count() === 3 && $groups[1]->count() === 2) {
             return $hand = [
-                'hand_rank' => Hands::House,
+                'hand_rank' => HandRank::House,
                 'cards' => $groups[0]->merge($groups[1]),
             ];
         }
@@ -191,7 +217,7 @@ class DeckService
         // flush
         if ($flush) {
             return $hand = [
-                'hand_rank' => Hands::Flush,
+                'hand_rank' => HandRank::Flush,
                 'cards' => $flush->take(-5),
             ];
         }
@@ -199,7 +225,7 @@ class DeckService
         // straight
         if ($straight->isNotEmpty()) {
             return $hand = [
-                'hand_rank' => Hands::Straight,
+                'hand_rank' => HandRank::Straight,
                 'cards' => $straight->take(-5),
             ];
         }
@@ -209,7 +235,7 @@ class DeckService
             $kicker = $this->kickers($cards, $groups[0]);
 
             return $hand = [
-                'hand_rank' => Hands::Trips,
+                'hand_rank' => HandRank::Trips,
                 'cards' => $groups[0]->merge($kicker),
             ];
         }
@@ -219,7 +245,7 @@ class DeckService
             $kicker = $this->kickers($cards, $groups[0]->merge($groups[1]));
 
             return $hand = [
-                'hand_rank' => Hands::TwoPair,
+                'hand_rank' => HandRank::TwoPair,
                 'cards' => $groups[0]->merge($groups[1])->merge($kicker),
             ];
         }
@@ -229,14 +255,14 @@ class DeckService
             $kicker = $this->kickers($cards, $groups[0]);
 
             return $hand = [
-                'hand_rank' => Hands::Pair,
+                'hand_rank' => HandRank::Pair,
                 'cards' => $groups[0]->merge($kicker),
             ];
         }
 
         // high card
         return $hand = [
-            'hand_rank' => Hands::HighCard,
+            'hand_rank' => HandRank::HighCard,
             'cards' => $cards->take(-5),
         ];
     }
@@ -245,7 +271,7 @@ class DeckService
      * Check if given cards are a straight.
      *
      * @param  Collection<int, Card>  $cards
-     * @return Collection<int, int>
+     * @return Collection<int, Card>
      */
     private function straightCards(Collection $cards): Collection
     {
@@ -261,7 +287,14 @@ class DeckService
             ->sliding(5)
             ->last(fn ($window) => $window->last() - $window->first() === 4);
 
-        return $straightValues ?? collect();
+        if ($straightValues === null) {
+            return collect();
+        }
+
+        // map values back into cards
+        return $straightValues->map(fn (int $value) => $cards->first(
+            fn (Card $card) => $card->rank->value === ($value === 1 ? 14 : $value)
+        ))->values();
     }
 
     /**
@@ -277,5 +310,150 @@ class DeckService
             ->sortByDesc(fn (Card $card) => $card->rank->value)->values();
 
         return $kickers->take(5 - $groups->count());
+    }
+
+    /**
+     * Calculate winner.
+     *
+     * - group the hands by rank & sortByDesc so highest rank is first
+     * - the top group is hands with the same rank
+     * - so if there's only 1, return that as a DTO (the winning hand)
+     * - otherwise, compare the kickers within the hands
+     *
+     * @param  Collection <int, PlayerHand>  $hands
+     */
+    public function calcWinner($hands): PlayerHand
+    {
+        $groups = $hands
+            ->sortByDesc(fn (PlayerHand $hand) => $hand->handRank)
+            ->groupBy(fn (PlayerHand $hand) => $hand->handRank);
+
+        $winners = $groups->first();
+
+        if ($winners->count() > 1) {
+            $splitWinner = $this->calcSplit($winners, $winners[0]->handRank);
+
+            if ($splitWinner != null) {
+                return $splitWinner[0];
+            }
+        }
+
+        return $winners->first();
+    }
+
+    /**
+     * Calculate tiebreaker.
+     *
+     * @param  Collection<int, PlayerHand>  $hands
+     * @param  HandRank  $handRank
+     * @return Collection<int, PlayerHand>
+     */
+    private function calcSplit($hands, $handRank): Collection
+    {
+        switch ($handRank) {
+            // royal flush is the only hand that can properly be split without having to check kickers
+            case HandRank::RoyalFlush:
+                return $hands;
+                // kickers for these must be checked as hands are returned in ascending order
+                // e.g. a king high flush, check the king first
+            case HandRank::StraightFlush:
+            case HandRank::Flush:
+            case HandRank::Straight:
+            case HandRank::HighCard:
+                return $hands->sort(function (PlayerHand $left, PlayerHand $right) {
+                    $leftCards = $left->cards->values();
+                    $rightCards = $right->cards->values();
+
+                    for ($i = min($leftCards->count(), $rightCards->count()) - 1; $i >= 0; $i--) {
+                        $comparison = $rightCards[$i]->rank->value <=> $leftCards[$i]->rank->value;
+
+                        if ($comparison !== 0) {
+                            return $comparison;
+                        }
+                    }
+
+                    return 0;
+                });
+                // as quads and house are grouped
+                // check the value of the first group (a quad or trip)
+                // then for quads the second group is just 1 kicker
+                // and for house, it's the pair
+                // same logic, but technically a different comparison
+            case HandRank::Quads:
+            case HandRank::House:
+                $hands->sort(function (PlayerHand $left, PlayerHand $right) {
+                    $leftCards = $left->cards;
+                    $rightCards = $right->cards;
+                    // dd($leftCards->first()->rank->value, $rightCards->first()->rank->value);
+                    $comparison = $leftCards->first()->rank->value <=> $rightCards->first()->rank->value;
+
+                    if ($comparison === 0) {
+                        $comparison = $leftCards->last()->rank->value <=> $rightCards->last()->rank->value;
+                    }
+
+                    return $comparison;
+                });
+                // same principle as quads
+                // but as non-pairs will be in desc order, check $i[3] before 4
+            case HandRank::Trips:
+                return $hands->sort(function (PlayerHand $left, PlayerHand $right) {
+                    $leftCards = $left->cards;
+                    $rightCards = $right->cards;
+
+                    $comparison = $leftCards->first()->rank->value <=> $rightCards->first()->rank->value;
+
+                    if ($comparison === 0) {
+                        $comparison = $leftCards[3]->rank->value <=> $rightCards[3]->rank->value;
+
+                        if ($comparison === 0) {
+                            $comparison = $leftCards->last()->rank->value <=> $rightCards->last()->rank->value;
+                        }
+                    }
+
+                    return $comparison;
+                });
+                // similar to house, just the 2nd grouping will be at a different index
+            case HandRank::TwoPair:
+                return $hands->sort(function (PlayerHand $left, PlayerHand $right) {
+                    $leftCards = $left->cards;
+                    $rightCards = $right->cards;
+
+                    $comparison = $leftCards->first()->rank->value <=> $rightCards->first()->rank->value;
+
+                    if ($comparison === 0) {
+                        $comparison = $leftCards[2]->rank->value <=> $rightCards[2]->rank->value;
+
+                        if ($comparison === 0) {
+                            $comparison = $leftCards->last()->rank->value <=> $rightCards->last()->rank->value;
+                        }
+                    }
+
+                    return $comparison;
+                });
+                // so again, if the pair is the same
+                // start checking indexes as they are desc
+                // so a hand of [7, 7, K, 10, 2], will check the pair, then the King
+            case HandRank::Pair:
+                return $hands->sort(function (PlayerHand $left, PlayerHand $right) {
+                    $leftCards = $left->cards;
+                    $rightCards = $right->cards;
+
+                    $comparison = $leftCards->first()->rank->value <=> $rightCards->first()->rank->value;
+
+                    if ($comparison === 0) {
+                        $comparison = $leftCards[2]->rank->value <=> $rightCards[2]->rank->value;
+
+                        if ($comparison === 0) {
+                            $comparison = $leftCards[3]->rank->value <=> $rightCards[3]->rank->value;
+
+                            if ($comparison === 0) {
+                                $comparison = $leftCards[4]->rank->value <=> $rightCards[4]->rank->value;
+                            }
+                        }
+                    }
+
+                    return $comparison;
+                });
+        }
     }
 }

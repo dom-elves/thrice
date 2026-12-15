@@ -4,6 +4,8 @@ namespace Database\Seeders;
 
 use App\Models\Game;
 use App\Models\GameUser;
+use App\Models\GameUserHand;
+use App\Models\Hand;
 use App\Models\User;
 use Carbon\Carbon;
 use Database\Seeders\Game\GameUserHandSeeder;
@@ -42,7 +44,7 @@ class HandSeeder extends Seeder
      * - user: ['4h', 'Kh', '2d', '4d', '6d', '8d'],
      *
      * Straight (ace low)
-     * - bottom: ['3h', '4h', '5h', '2d', '3d'],
+     * - bottom: ['3h', '4h', '5h', '9d', '3d'],
      * - user: ['Ah', '2d', '2h', '4d', '6d', '8d'],
      *
      * Trips
@@ -69,6 +71,10 @@ class HandSeeder extends Seeder
             'name' => 'seed game',
             'code' => 'seedgame',
             'started' => true,
+        ]);
+
+        $hand = Hand::factory()->create([
+            'game_id' => $game->id,
         ]);
 
         $this->call(UserSeeder::class);
@@ -116,12 +122,49 @@ class HandSeeder extends Seeder
             ]);
         }
 
+        $user_0_cards = ['Ah', '7d', '2d', '4d', '6d', '8d'];
+        $user_1_cards = ['10c', '10s', '2d', '4d', '6d', '8d'];
+        // default is ['2c', '4c', '6c', '8c', '10c', 'Jc'],
+
+        GameUserHand::factory()->create([
+            'hand_id' => $hand->id,
+            'game_user_id' => $gameUsers[0]->id,
+            'bottom_cards' => json_encode([
+                'bottom_card_1' => $user_0_cards[0],
+                'bottom_card_2' => $user_0_cards[1],
+            ]),
+            'middle_cards' => json_encode([
+                'middle_card_1' => $user_0_cards[2],
+                'middle_card_2' => $user_0_cards[3],
+            ]),
+            'top_cards' => json_encode([
+                'top_card_1' => $user_0_cards[4],
+                'top_card_2' => $user_0_cards[5],
+            ]),
+        ]);
+
+        GameUserHand::factory()->create([
+            'hand_id' => $hand->id,
+            'game_user_id' => $gameUsers[1]->id,
+            'bottom_cards' => json_encode([
+                'bottom_card_1' => $user_1_cards[0],
+                'bottom_card_2' => $user_1_cards[1],
+            ]),
+            'middle_cards' => json_encode([
+                'middle_card_1' => $user_1_cards[2],
+                'middle_card_2' => $user_1_cards[3],
+            ]),
+            'top_cards' => json_encode([
+                'top_card_1' => $user_1_cards[4],
+                'top_card_2' => $user_1_cards[5],
+            ]),
+        ]);
         // rows
         $this->call(RowSeeder::class, false, // false is for silent in console or something
             [
                 'game' => $game,
                 'row' => 'bottom',
-                'cards' => ['3h', '4h', '5h', '6h', '3d'], // change me
+                'cards' => ['Ad', 'Qh', '10h', '2d', '3d'], // change me
             ]);
 
         $this->call(RowSeeder::class, false,
@@ -142,13 +185,13 @@ class HandSeeder extends Seeder
         $this->call(GameUserHandSeeder::class, false,
             [
                 'gameUser' => $gameUsers[0],
-                'cards' => ['Ah', '2h', '2d', '4d', '6d', '8d'], // and change me
+                'cards' => $user_0_cards, // and change me
             ]);
 
         $this->call(GameUserHandSeeder::class, false,
             [
                 'gameUser' => $gameUsers[1],
-                'cards' => ['2c', '4c', '6c', '8c', '10c', 'Jc'],
+                'cards' => $user_1_cards,
             ]);
     }
 }

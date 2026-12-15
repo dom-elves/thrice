@@ -63,4 +63,14 @@ class Game extends Model
     {
         return $this->hasOne(InviteLink::class);
     }
+
+    /**
+     * Hands for the game.
+     *
+     * @return HasMany<Hand, $this>
+     */
+    public function hands()
+    {
+        return $this->hasMany(Hand::class);
+    }
 }

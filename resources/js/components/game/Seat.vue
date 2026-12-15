@@ -2,7 +2,7 @@
 import { usePage, router } from '@inertiajs/vue3';
 import { useEcho } from '@laravel/echo-vue';
 import { onMounted, computed, ref } from 'vue';
-import type { PageProps, Hand } from '@/interfaces';
+import type { PageProps, HandDealt } from '@/interfaces';
 
 const page = usePage<PageProps>();
 const game = page.props.game;
@@ -30,8 +30,8 @@ const errors = ref(page.props.errors.position || null);
 
 useEcho(
     `App.Models.GameUser.${gameUser.value?.id}`,
-    ['.player.hand'],
-    (event: Hand) => {
+    ['.hand.dealt'],
+    (event: HandDealt) => {
         console.log(event);
     },
 );
