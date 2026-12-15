@@ -80,6 +80,7 @@ class DeckService
             ];
             Redis::hmset("game_user:{$gameUserId}", $cards);
 
+            // todo: maybe remove this, and fetch hands from redis on index method
             StoreHand::dispatch($cards, $gameUserId, $currentHand->id);
 
             event(new HandDealt($gameUserId, $cards));
@@ -135,6 +136,8 @@ class DeckService
         }
 
         $results = $pipe->exec();
+
+        // todo: update mysql record
 
         $occupiedSeats = array_filter($results, fn ($r) => $r !== false);
 
