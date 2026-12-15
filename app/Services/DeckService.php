@@ -78,9 +78,9 @@ class DeckService
                 'top_card_1' => $seat['cards'][4]->shorthand,
                 'top_card_2' => $seat['cards'][5]->shorthand,
             ];
+
             Redis::hmset("game_user:{$gameUserId}", $cards);
 
-            // todo: maybe remove this, and fetch hands from redis on index method
             StoreHand::dispatch($cards, $gameUserId, $currentHand->id);
 
             event(new HandDealt($gameUserId, $cards));
@@ -137,8 +137,26 @@ class DeckService
 
         $results = $pipe->exec();
 
-        // todo: update mysql record
+        $cards = Redis::hmget("game_user:{$gameUser->id}", [
+            'bottom_card_1',
+            'bottom_card_2',
+            'middle_card_1',
+            'middle_card_2',
+            'top_card_1',
+            'top_card_2',
+        ]);
 
+        $lockedCards = [
+            'bottom_card_1' => $cards[0],
+            'bottom_card_2' => $cards[1],
+            'middle_card_1' => $cards[2],
+            'middle_card_2' => $cards[3],
+            'top_card_1' => $cards[4],
+            'top_card_2' => $cards[5],
+        ];
+
+        StoreHand::dispatch($lockedCards, $gameUser->id, $hand->id);
+        
         $occupiedSeats = array_filter($results, fn ($r) => $r !== false);
 
         if (array_filter($occupiedSeats, fn ($s) => $s === '1')) {
