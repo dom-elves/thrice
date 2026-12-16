@@ -81,7 +81,7 @@ onMounted(() => {});
             </div>
             <div class="p-2">
                 <p>this is where messages/status etc will go</p>
-                <p v-for="message in messages">
+                <p v-for="message, index in messages" :key="index">
                     {{ message }}
                 </p>
             </div>

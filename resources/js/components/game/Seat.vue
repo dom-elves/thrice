@@ -28,14 +28,6 @@ const satHere = computed(() => {
 
 const errors = ref(page.props.errors.position || null);
 
-useEcho(
-    `App.Models.GameUser.${gameUser.value?.id}`,
-    ['.hand.dealt'],
-    (event: HandDealt) => {
-        // console.log(event);
-    },
-);
-
 onMounted(() => {});
 
 function sit() {

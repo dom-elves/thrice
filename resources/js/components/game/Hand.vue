@@ -7,7 +7,6 @@ import Hole from '@/components/game/Hole.vue';
 import type { PageProps } from '@/interfaces';
 
 const page = usePage<PageProps>();
-const game = page.props.game;
 const gameUserCards = computed(() => page.props.gameUserCards);
 
 type CardSlot =
