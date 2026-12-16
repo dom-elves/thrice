@@ -38,9 +38,8 @@ class CalculateWinner
         foreach ($hands as $hand) {
             // bottom
             $bottomCards = collect($hand->bottom_cards);
-
             $bottomHand = $deckService->calcHand($bottomCards, 'bottom');
-            dd($bottomHand);
+
             $hand->update([
                 'bottom_hand_rank' => $bottomHand['hand_rank']->rank(),
             ]);
@@ -91,7 +90,7 @@ class CalculateWinner
 
             $topHands->push($playerTopHand);
         }
-        dd($bottomHands);
+
         $bottomWinner = $deckService->calcWinner($bottomHands);
         $middleWinner = $deckService->calcWinner($middleHands);
         $topWinner = $deckService->calcWinner($topHands);

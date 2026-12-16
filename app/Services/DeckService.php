@@ -181,6 +181,10 @@ class DeckService
          * - combine the two for 7 playable cards to evaluate a hand from
          */
         $deck = $this->build();
+        $cards = collect($cards)->flatMap(
+            fn (string $json) => array_values(json_decode($json, true) ?? [])
+        );
+
         $handCards = $deck->filter(fn (Card $card) => $cards->contains($card->shorthand));
         $row = collect(Redis::hgetall("{$row}:{$this->game->code}"));
         $rowCards = $deck->filter(fn (Card $card) => $row->contains($card->shorthand));
