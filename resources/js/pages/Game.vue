@@ -5,7 +5,7 @@ import { computed, onMounted, ref } from 'vue';
 import Board from '@/components/game/Board.vue';
 import Hand from '@/components/game/Hand.vue';
 import Seat from '@/components/game/Seat.vue';
-import type { BroadcastResults, DealBoard, PageProps, Sit, Stand, Game } from '@/interfaces';
+import type { BroadcastResults, DealBoard, PageProps, Sit, Stand, Game, } from '@/interfaces';
 import AuthenticatedLayout from '@/layouts/AuthenticatedLayout.vue';
 
 const page = usePage<PageProps>();
@@ -16,13 +16,13 @@ const seated = computed(() =>
     seats.value.some((user) => user.user_id == gameUser.value?.user_id),
 );
 
-const messages = ref([]);
+const messages = ref<string[]>([]);
 
 useEchoPresence(
     `App.Models.Game.${game.value.id}`,
     ['.player.sit', '.player.stand', '.game.board', '.hand.results'],
     (event: Sit | Stand | DealBoard | BroadcastResults) => {
-        console.log('e', event);
+        // console.log('e', event);
         if ('message' in event) {
             router.reload({
                 only: ['seats'],
@@ -36,7 +36,9 @@ useEchoPresence(
         }
 
         if ('results' in event) {
-            console.log('results', event);
+            messages.value.push(event.results.bottom.message);
+            messages.value.push(event.results.middle.message);
+            messages.value.push(event.results.top.message);
         }
     },
 );

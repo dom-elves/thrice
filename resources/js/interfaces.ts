@@ -57,7 +57,7 @@ export interface HandDealt {
 }
 
 export interface BroadcastResults {
-    results: Array<PlayerHand>;
+    results: RowResult;
 }
 
 export interface Sit {
@@ -74,5 +74,18 @@ export interface Row {
 }
 
 export interface Card {
-    shortahnd: string;
+    rank: string;
+    suit: string;
 }
+
+export interface RowPosition {
+    message: string;
+    cards: Card[];
+}
+
+export interface RowResult {
+    bottom: RowPosition;
+    middle: RowPosition;
+    top: RowPosition;
+}
+

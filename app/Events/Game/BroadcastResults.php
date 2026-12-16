@@ -53,9 +53,18 @@ class BroadcastResults implements ShouldBroadcast
     {
         return [
             'results' => [
-                'bottom' => "User {$this->bottom->gameUserId} wins the bottom row with a {$this->bottom->handRank->value}",
-                'middle' => "User {$this->middle->gameUserId} wins the middle row with a {$this->middle->handRank->value}",
-                'top' => "User {$this->top->gameUserId} wins the top row with a {$this->top->handRank->value}",
+                'bottom' => [
+                    'message' => "{$this->bottom->gameUserId} wins the bottom row with a {$this->bottom->handRank->value}",
+                    'cards' => $this->bottom->cards,
+                ],
+                'middle' => [
+                    'message' => "{$this->middle->gameUserId} wins the middle row with a {$this->middle->handRank->value}",
+                    'cards' => $this->middle->cards,
+                ],
+                'top' => [
+                    'message' => "{$this->top->gameUserId} wins the top row with a {$this->top->handRank->value}",
+                    'cards' => $this->top->cards,
+                ],
             ],
         ];
     }
