@@ -137,6 +137,7 @@ class DeckService
 
         $results = $pipe->exec();
 
+        // todo: improve this card setup
         $cards = Redis::hmget("game_user:{$gameUser->id}", [
             'bottom_card_1',
             'bottom_card_2',
@@ -156,7 +157,7 @@ class DeckService
         ];
 
         StoreHand::dispatch($lockedCards, $gameUser->id, $hand->id);
-        
+
         $occupiedSeats = array_filter($results, fn ($r) => $r !== false);
 
         if (array_filter($occupiedSeats, fn ($s) => $s === '1')) {

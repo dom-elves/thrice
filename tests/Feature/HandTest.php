@@ -17,6 +17,8 @@ beforeEach(function () {
     Queue::fake();
 });
 
+test('locking a hand stores it in the db', function () {});
+
 test('user locking a royal flush is correctly evaluated', function () {
     // Redis::hmset("bottom:{$this->game->code}", [
     //     'flop_1' => 'Jh',
