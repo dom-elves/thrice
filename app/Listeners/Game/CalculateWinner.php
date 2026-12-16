@@ -3,6 +3,7 @@
 namespace App\Listeners\Game;
 
 use App\DTOs\PlayerHand;
+use App\Events\Game\BroadcastResults;
 use App\Events\Game\HandOver;
 use App\Services\DeckService;
 
@@ -37,8 +38,9 @@ class CalculateWinner
         foreach ($hands as $hand) {
             // bottom
             $bottomCards = collect($hand->bottom_cards);
-            $bottomHand = $deckService->calcHand($bottomCards, 'bottom');
 
+            $bottomHand = $deckService->calcHand($bottomCards, 'bottom');
+            dd($bottomHand);
             $hand->update([
                 'bottom_hand_rank' => $bottomHand['hand_rank']->rank(),
             ]);
@@ -89,11 +91,11 @@ class CalculateWinner
 
             $topHands->push($playerTopHand);
         }
+        dd($bottomHands);
+        $bottomWinner = $deckService->calcWinner($bottomHands);
+        $middleWinner = $deckService->calcWinner($middleHands);
+        $topWinner = $deckService->calcWinner($topHands);
 
-        $deckService->calcWinner($bottomHands);
-        $deckService->calcWinner($middleHands);
-        $deckService->calcWinner($topHands);
-
-        // todo: notify
+        event(new BroadcastResults($game, $bottomWinner, $middleWinner, $topWinner));
     }
 }

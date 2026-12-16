@@ -32,7 +32,7 @@ useEcho(
     `App.Models.GameUser.${gameUser.value?.id}`,
     ['.hand.dealt'],
     (event: HandDealt) => {
-        console.log(event);
+        // console.log(event);
     },
 );
 

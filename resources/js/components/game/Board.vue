@@ -8,7 +8,7 @@ const page = usePage<PageProps>();
 const board = computed(() => page.props.board);
 
 onMounted(() => {
-    console.log('brd', board);
+
 });
 </script>
 <template>

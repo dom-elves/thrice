@@ -67,7 +67,7 @@ function lockIn() {
 }
 
 onMounted(() => {
-    console.log('g', game);
+
 });
 </script>
 <template>

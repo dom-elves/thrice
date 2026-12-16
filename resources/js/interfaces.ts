@@ -40,6 +40,13 @@ export interface PageProps {
     seats: Array<Seat>;
 }
 
+// dt0
+export interface PlayerHand {
+    gameUserId: string;
+    handRank: string;
+    cards: Array<Card>
+}
+
 // events
 export interface DealBoard {
     board: Array<Row>;
@@ -47,6 +54,10 @@ export interface DealBoard {
 
 export interface HandDealt {
     cards: Array<string>;
+}
+
+export interface BroadcastResults {
+    results: Array<PlayerHand>;
 }
 
 export interface Sit {
@@ -60,4 +71,8 @@ export interface Stand {
 // misc
 export interface Row {
     row: Array<string>;
+}
+
+export interface Card {
+    shortahnd: string;
 }
