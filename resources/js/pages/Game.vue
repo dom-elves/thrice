@@ -5,7 +5,14 @@ import { computed, onMounted, ref } from 'vue';
 import Board from '@/components/game/Board.vue';
 import Hand from '@/components/game/Hand.vue';
 import Seat from '@/components/game/Seat.vue';
-import type { BroadcastResults, DealBoard, PageProps, Sit, Stand, Game, } from '@/interfaces';
+import type {
+    BroadcastResults,
+    DealBoard,
+    PageProps,
+    Sit,
+    Stand,
+    Game,
+} from '@/interfaces';
 import AuthenticatedLayout from '@/layouts/AuthenticatedLayout.vue';
 
 const page = usePage<PageProps>();
@@ -47,9 +54,7 @@ function leaveGame() {
     router.post(`/game/${game.value.code}/leave`);
 }
 
-onMounted(() => {
-
-});
+onMounted(() => {});
 </script>
 <template>
     <AuthenticatedLayout>

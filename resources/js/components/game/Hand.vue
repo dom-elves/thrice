@@ -66,9 +66,7 @@ function lockIn() {
     );
 }
 
-onMounted(() => {
-
-});
+onMounted(() => {});
 </script>
 <template>
     <div class="m-2 flex flex-col items-center">

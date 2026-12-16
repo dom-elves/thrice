@@ -44,7 +44,7 @@ export interface PageProps {
 export interface PlayerHand {
     gameUserId: string;
     handRank: string;
-    cards: Array<Card>
+    cards: Array<Card>;
 }
 
 // events
@@ -88,4 +88,3 @@ export interface RowResult {
     middle: RowPosition;
     top: RowPosition;
 }
-
