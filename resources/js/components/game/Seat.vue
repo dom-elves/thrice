@@ -1,8 +1,7 @@
 <script setup lang="ts">
 import { usePage, router } from '@inertiajs/vue3';
-import { useEcho } from '@laravel/echo-vue';
 import { onMounted, computed, ref } from 'vue';
-import type { PageProps, HandDealt } from '@/interfaces';
+import type { PageProps } from '@/interfaces';
 
 const page = usePage<PageProps>();
 const game = page.props.game;
