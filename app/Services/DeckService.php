@@ -126,7 +126,7 @@ class DeckService
     {
         Redis::hmset("game_user:{$gameUser->id}",
             array_merge($playedCards, ['hand_locked' => true]
-        ));
+            ));
 
         // todo: improve this card setup
         $cards = Redis::hmget("game_user:{$gameUser->id}", [
@@ -159,8 +159,9 @@ class DeckService
         $results = $pipe->exec();
 
         $occupiedSeats = array_filter($results, fn ($r) => $r !== false);
+        $lockedSeats = array_filter($occupiedSeats, fn ($s) => $s === '1');
 
-        if (array_filter($occupiedSeats, fn ($s) => $s === '1')) {
+        if ($occupiedSeats === $lockedSeats) {
             event(new HandOver($hand));
         }
     }

@@ -31,7 +31,7 @@ class StoreHand implements ShouldQueue
         GameUserHand::updateOrCreate(
             [
                 'game_user_id' => $this->gameUserId,
-                'hand_id'      => $this->handId,
+                'hand_id' => $this->handId,
             ],
             [
                 'bottom_cards' => json_encode([

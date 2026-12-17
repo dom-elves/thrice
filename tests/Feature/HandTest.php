@@ -1,14 +1,10 @@
 <?php
 
-use App\Events\Game\Deal;
+use App\Events\Game\HandOver;
 use App\Jobs\StoreHand;
-use App\Models\Game;
-use App\Models\GameUser;
 use App\Models\GameUserHand;
-use App\Models\Hand;
 use App\Models\User;
-use App\Services\DeckService;
-use Database\Seeders;
+use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\Redis;
 
@@ -21,8 +17,6 @@ beforeEach(function () {
     $this->actingAs($this->user);
 });
 
-// no, this is all buggered actually
-// job is not built, needs manual testing
 // need to sort out the array cast thing cause it is annoying
 test('locking a hand stores it in the db', function () {
     Queue::fake();
@@ -44,10 +38,60 @@ test('locking a hand stores it in the db', function () {
     $response = $this->post(route('hand.lock', $gameUser), [
         'cards' => $cards,
     ]);
-    
+
     Queue::assertPushed(StoreHand::class);
 });
 
-test('being the only user to lock a hand does not end the hand', function () {});
+test('being the only user to lock a hand does not end the hand', function () {
+    Event::fake();
 
-test('last user to lock hand ends the hand', function () {});
+    $gameUser = $this->user->gameUsers->first();
+    $hand = GameUserHand::where('game_user_id', $gameUser->id)->first();
+
+    $cards = array_merge(
+        json_decode($hand->bottom_cards, true),
+        json_decode($hand->middle_cards, true),
+        json_decode($hand->top_cards, true),
+    );
+
+    $cards = array_combine(
+        array_keys($cards),
+        array_reverse(array_values($cards))
+    );
+
+    $response = $this->post(route('hand.lock', $gameUser), [
+        'cards' => $cards,
+    ]);
+
+    Event::assertNotDispatched(HandOver::class);
+});
+
+test('last user to lock hand ends the hand', function () {
+    Event::fake();
+
+    $gameUser = $this->user->gameUsers->first();
+    $hand = GameUserHand::where('game_user_id', $gameUser->id)->first();
+
+    $otherGameUser = $gameUser->game->gameUsers->reject(fn ($user) => $user->id == $gameUser->id)->first();
+
+    Redis::hmset("game_user:{$otherGameUser->id}", [
+        'hand_locked' => true,
+    ]);
+
+    $cards = array_merge(
+        json_decode($hand->bottom_cards, true),
+        json_decode($hand->middle_cards, true),
+        json_decode($hand->top_cards, true),
+    );
+
+    $cards = array_combine(
+        array_keys($cards),
+        array_reverse(array_values($cards))
+    );
+
+    $response = $this->post(route('hand.lock', $gameUser), [
+        'cards' => $cards,
+    ]);
+
+    Event::assertDispatched(HandOver::class);
+});
