@@ -80,7 +80,7 @@ class DeckService
             ];
 
             Redis::hmset("game_user:{$gameUserId}", $cards);
-            dd($cards, $gameUserId, $currentHand->id);
+
             StoreHand::dispatch($cards, $gameUserId, $currentHand->id);
 
             event(new HandDealt($gameUserId, $cards));
@@ -118,7 +118,7 @@ class DeckService
      * - finally, filter out false (empty) seats and see if everyone is locked
      * - calc winner if so
      *
-     * @param  array<string>  $cards,
+     * @param  array<string>  $playedCards,
      * @param  GameUser  $gameUser,
      * @param  Hand  $hand,
      */
