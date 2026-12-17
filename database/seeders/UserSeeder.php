@@ -9,6 +9,7 @@ class UserSeeder extends Seeder
 {
     /**
      * Run the database seeds.
+     * Users are the bare minimum needed to log in.
      */
     public function run(): void
     {
