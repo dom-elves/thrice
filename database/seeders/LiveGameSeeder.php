@@ -3,10 +3,8 @@
 namespace Database\Seeders;
 
 use App\Models\Game;
-use App\Models\GameUser;
 use App\Models\Hand;
 use App\Models\User;
-use Illuminate\Database\Console\Seeds\WithoutModelEvents;
 use Illuminate\Database\Seeder;
 
 class LiveGameSeeder extends Seeder
@@ -41,5 +39,5 @@ class LiveGameSeeder extends Seeder
                 'position' => $index,
             ]);
         }
-    }    
+    }
 }

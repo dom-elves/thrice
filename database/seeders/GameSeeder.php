@@ -3,8 +3,6 @@
 namespace Database\Seeders;
 
 use App\Models\Game;
-use App\Models\GameUser;
-use App\Models\User;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\Redis;
 

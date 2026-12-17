@@ -17,7 +17,7 @@ class DatabaseSeeder extends Seeder
         $this->call([
             UserSeeder::class, // users, so you can log in
             GameSeeder::class, // unstarted game
-            LiveGameSeeder::class // game that has started, with users seated
+            LiveGameSeeder::class, // game that has started, with users seated
         ]);
 
         // at this stage, we have:
