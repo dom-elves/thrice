@@ -80,7 +80,7 @@ class DeckService
             ];
 
             Redis::hmset("game_user:{$gameUserId}", $cards);
-
+            dd($cards, $gameUserId, $currentHand->id);
             StoreHand::dispatch($cards, $gameUserId, $currentHand->id);
 
             event(new HandDealt($gameUserId, $cards));
@@ -122,20 +122,11 @@ class DeckService
      * @param  GameUser  $gameUser,
      * @param  Hand  $hand,
      */
-    public function lockHand($cards, $gameUser, $hand): void
+    public function lockHand($playedCards, $gameUser, $hand): void
     {
         Redis::hmset("game_user:{$gameUser->id}",
-            array_merge($cards, ['hand_locked' => true]
-            ));
-
-        $seats = Redis::hgetall("game_seats:{$gameUser->game->code}");
-        $pipe = Redis::pipeline();
-
-        foreach ($seats as $seat => $guid) {
-            $pipe->hGet("game_user:{$guid}", 'hand_locked');
-        }
-
-        $results = $pipe->exec();
+            array_merge($playedCards, ['hand_locked' => true]
+        ));
 
         // todo: improve this card setup
         $cards = Redis::hmget("game_user:{$gameUser->id}", [
@@ -157,6 +148,15 @@ class DeckService
         ];
 
         StoreHand::dispatch($lockedCards, $gameUser->id, $hand->id);
+
+        $seats = Redis::hgetall("game_seats:{$gameUser->game->code}");
+        $pipe = Redis::pipeline();
+
+        foreach ($seats as $seat => $guid) {
+            $pipe->hGet("game_user:{$guid}", 'hand_locked');
+        }
+
+        $results = $pipe->exec();
 
         $occupiedSeats = array_filter($results, fn ($r) => $r !== false);
 
