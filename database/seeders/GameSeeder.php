@@ -3,73 +3,41 @@
 namespace Database\Seeders;
 
 use App\Models\Game;
-use App\Models\GameUser;
-use App\Models\User;
 use Illuminate\Database\Seeder;
+use Illuminate\Support\Facades\Redis;
 
 class GameSeeder extends Seeder
 {
     /**
      * Run the database seeds.
+     * Add a game w/seats to the DB and Redis. The idea is to create an unstarted game, with no one sat down.
      */
     public function run(): void
     {
-        $user = User::first();
-
-        Game::factory()->create([
-            'name' => $user->name."'s Game",
-            'private' => 0,
+        $game = Game::factory()->create([
+            'name' => 'seeded game',
+            'code' => 'seedgame',
+            'private' => false,
+            'hands' => 0,
             'started' => 0,
             'finished' => 0,
         ]);
 
-        Game::factory()->create([
-            'name' => $user->name."'s Game but private",
-            'private' => 1,
-            'started' => 0,
-            'finished' => 0,
+        Redis::hmset("game:{$game->code}", [
+            'name' => $game->name,
+            'code' => $game->code,
+            'hands' => $game->hands,
+            'started' => $game->started,
+            'finished' => $game->finished,
         ]);
 
-        Game::factory()->create([
-            'name' => $user->name."'s Game but it's started",
-            'private' => 0,
-            'started' => 1,
-            'finished' => 0,
-            'hands' => rand(1, 100),
+        Redis::hmset("game_seats:{$game->code}", [
+            '0' => '',
+            '1' => '',
+            '2' => '',
+            '3' => '',
+            '4' => '',
+            '5' => '',
         ]);
-
-        Game::factory()->create([
-            'name' => $user->name."'s Game but it's finished",
-            'private' => 0,
-            'started' => 0,
-            'finished' => 1,
-            'hands' => rand(1, 100),
-        ]);
-
-        foreach (Game::all() as $game) {
-            GameUser::factory()
-                ->for($user)
-                ->create([
-                    'game_id' => $game->id,
-                    'in_game' => $game->finished ? 0 : 1,
-                ]);
-
-            if ($game->started) {
-                $users = User::where('id', '!=', $user->id)->get();
-
-                foreach ($users as $user) {
-                    GameUser::factory()
-                        ->for($user)
-                        ->create([
-                            'game_id' => $game->id,
-                            'in_game' => 1,
-                        ]);
-                }
-            }
-        }
-
-        Game::factory()->count(20)->create();
-
-        // add redis data after confirming how it'll work
     }
 }
