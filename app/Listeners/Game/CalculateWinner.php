@@ -3,6 +3,7 @@
 namespace App\Listeners\Game;
 
 use App\DTOs\PlayerHand;
+use App\Events\Game\BroadcastResults;
 use App\Events\Game\HandOver;
 use App\Services\DeckService;
 
@@ -90,10 +91,10 @@ class CalculateWinner
             $topHands->push($playerTopHand);
         }
 
-        $deckService->calcWinner($bottomHands);
-        $deckService->calcWinner($middleHands);
-        $deckService->calcWinner($topHands);
+        $bottomWinner = $deckService->calcWinner($bottomHands);
+        $middleWinner = $deckService->calcWinner($middleHands);
+        $topWinner = $deckService->calcWinner($topHands);
 
-        // todo: notify
+        event(new BroadcastResults($game, $bottomWinner, $middleWinner, $topWinner));
     }
 }

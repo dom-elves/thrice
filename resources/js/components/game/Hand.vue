@@ -7,7 +7,6 @@ import Hole from '@/components/game/Hole.vue';
 import type { PageProps } from '@/interfaces';
 
 const page = usePage<PageProps>();
-const game = page.props.game;
 const gameUserCards = computed(() => page.props.gameUserCards);
 
 type CardSlot =
@@ -66,9 +65,7 @@ function lockIn() {
     );
 }
 
-onMounted(() => {
-    console.log('g', game);
-});
+onMounted(() => {});
 </script>
 <template>
     <div class="m-2 flex flex-col items-center">

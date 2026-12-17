@@ -1,11 +1,18 @@
 <script setup lang="ts">
 import { usePage, router } from '@inertiajs/vue3';
 import { useEchoPresence } from '@laravel/echo-vue';
-import { computed, onMounted } from 'vue';
+import { computed, onMounted, ref } from 'vue';
 import Board from '@/components/game/Board.vue';
 import Hand from '@/components/game/Hand.vue';
 import Seat from '@/components/game/Seat.vue';
-import type { DealBoard, PageProps, Sit, Stand, Game } from '@/interfaces';
+import type {
+    BroadcastResults,
+    DealBoard,
+    PageProps,
+    Sit,
+    Stand,
+    Game,
+} from '@/interfaces';
 import AuthenticatedLayout from '@/layouts/AuthenticatedLayout.vue';
 
 const page = usePage<PageProps>();
@@ -16,10 +23,13 @@ const seated = computed(() =>
     seats.value.some((user) => user.user_id == gameUser.value?.user_id),
 );
 
+const messages = ref<string[]>([]);
+
 useEchoPresence(
     `App.Models.Game.${game.value.id}`,
-    ['.player.sit', '.player.stand', '.game.board'],
-    (event: Sit | Stand | DealBoard) => {
+    ['.player.sit', '.player.stand', '.game.board', '.hand.results'],
+    (event: Sit | Stand | DealBoard | BroadcastResults) => {
+        // console.log('e', event);
         if ('message' in event) {
             router.reload({
                 only: ['seats'],
@@ -31,6 +41,12 @@ useEchoPresence(
                 only: ['board', 'gameUser', 'gameUserCards', 'game'],
             });
         }
+
+        if ('results' in event) {
+            messages.value.push(event.results.bottom.message);
+            messages.value.push(event.results.middle.message);
+            messages.value.push(event.results.top.message);
+        }
     },
 );
 
@@ -38,9 +54,7 @@ function leaveGame() {
     router.post(`/game/${game.value.code}/leave`);
 }
 
-onMounted(() => {
-    console.log('seats', seats.value);
-});
+onMounted(() => {});
 </script>
 <template>
     <AuthenticatedLayout>
@@ -65,7 +79,12 @@ onMounted(() => {
                 <Board />
                 <Hand v-if="seated && game.started" />
             </div>
-            <div class="p-2">this is where messages/status etc will go</div>
+            <div class="p-2">
+                <p>this is where messages/status etc will go</p>
+                <p v-for="(message, index) in messages" :key="index">
+                    {{ message }}
+                </p>
+            </div>
         </div>
     </AuthenticatedLayout>
 </template>

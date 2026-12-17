@@ -78,9 +78,9 @@ class DeckService
                 'top_card_1' => $seat['cards'][4]->shorthand,
                 'top_card_2' => $seat['cards'][5]->shorthand,
             ];
+
             Redis::hmset("game_user:{$gameUserId}", $cards);
 
-            // todo: maybe remove this, and fetch hands from redis on index method
             StoreHand::dispatch($cards, $gameUserId, $currentHand->id);
 
             event(new HandDealt($gameUserId, $cards));
@@ -118,15 +118,36 @@ class DeckService
      * - finally, filter out false (empty) seats and see if everyone is locked
      * - calc winner if so
      *
-     * @param  array<string>  $cards,
+     * @param  array<string>  $playedCards,
      * @param  GameUser  $gameUser,
      * @param  Hand  $hand,
      */
-    public function lockHand($cards, $gameUser, $hand): void
+    public function lockHand($playedCards, $gameUser, $hand): void
     {
         Redis::hmset("game_user:{$gameUser->id}",
-            array_merge($cards, ['hand_locked' => true]
+            array_merge($playedCards, ['hand_locked' => true]
             ));
+
+        // todo: improve this card setup
+        $cards = Redis::hmget("game_user:{$gameUser->id}", [
+            'bottom_card_1',
+            'bottom_card_2',
+            'middle_card_1',
+            'middle_card_2',
+            'top_card_1',
+            'top_card_2',
+        ]);
+
+        $lockedCards = [
+            'bottom_card_1' => $cards[0],
+            'bottom_card_2' => $cards[1],
+            'middle_card_1' => $cards[2],
+            'middle_card_2' => $cards[3],
+            'top_card_1' => $cards[4],
+            'top_card_2' => $cards[5],
+        ];
+
+        StoreHand::dispatch($lockedCards, $gameUser->id, $hand->id);
 
         $seats = Redis::hgetall("game_seats:{$gameUser->game->code}");
         $pipe = Redis::pipeline();
@@ -137,11 +158,10 @@ class DeckService
 
         $results = $pipe->exec();
 
-        // todo: update mysql record
-
         $occupiedSeats = array_filter($results, fn ($r) => $r !== false);
+        $lockedSeats = array_filter($occupiedSeats, fn ($s) => $s === '1');
 
-        if (array_filter($occupiedSeats, fn ($s) => $s === '1')) {
+        if ($occupiedSeats === $lockedSeats) {
             event(new HandOver($hand));
         }
     }
@@ -162,6 +182,10 @@ class DeckService
          * - combine the two for 7 playable cards to evaluate a hand from
          */
         $deck = $this->build();
+        $cards = collect($cards)->flatMap(
+            fn (string $json) => array_values(json_decode($json, true) ?? [])
+        );
+
         $handCards = $deck->filter(fn (Card $card) => $cards->contains($card->shorthand));
         $row = collect(Redis::hgetall("{$row}:{$this->game->code}"));
         $rowCards = $deck->filter(fn (Card $card) => $row->contains($card->shorthand));

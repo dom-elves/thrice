@@ -13,9 +13,7 @@ const props = defineProps({
     },
 });
 
-onMounted(() => {
-    console.log(props.row);
-});
+onMounted(() => {});
 </script>
 <template>
     <div>

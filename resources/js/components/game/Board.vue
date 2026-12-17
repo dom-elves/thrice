@@ -7,9 +7,7 @@ import type { PageProps } from '@/interfaces.ts';
 const page = usePage<PageProps>();
 const board = computed(() => page.props.board);
 
-onMounted(() => {
-    console.log('brd', board);
-});
+onMounted(() => {});
 </script>
 <template>
     <div class="mb-4">

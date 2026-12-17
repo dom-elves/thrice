@@ -51,7 +51,7 @@ class GameService
             '5' => '',
         ]);
 
-        // maybe add automatic seating for created game?
+        // todo: maybe add automatic seating for created game?
 
         return $game;
     }
