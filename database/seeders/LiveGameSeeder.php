@@ -6,6 +6,7 @@ use App\Models\Game;
 use App\Models\Hand;
 use App\Models\User;
 use Illuminate\Database\Seeder;
+use Illuminate\Support\Facades\Redis;
 
 class LiveGameSeeder extends Seeder
 {
